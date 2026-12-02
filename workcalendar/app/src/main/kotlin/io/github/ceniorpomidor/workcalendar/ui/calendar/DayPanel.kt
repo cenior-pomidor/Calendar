@@ -107,7 +107,7 @@ fun DayPanel(
         Column(Modifier.weight(1f, fill = true).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (sketch) {
                 BasicText(
-                    Formats.dayTitle(date).replaceFirstChar { it.uppercase() },
+                    date.format(java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMMM", java.util.Locale.ENGLISH)),
                     Modifier.fillMaxWidth(),
                     style = headingStyle.copy(color = Sketch.ink, letterSpacing = 0.sp),
                     maxLines = 1, softWrap = false,
@@ -156,7 +156,7 @@ fun DayPanel(
             ) {
                 Icon(AppIcons.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                if (sketch) SketchActionLabel("Изменить") else Text("Изменить", maxLines = 1)
+                if (sketch) SketchActionLabel("Edit") else Text("Изменить", maxLines = 1)
             }
             Button(
                 onClick = onMark, enabled = markEnabled,
@@ -231,10 +231,10 @@ private fun MainLine(
             }
             val more = (info.shifts.count { it.isActive } - if (shift.isActive) 1 else 0).takeIf { it > 0 }?.let { " +$it" } ?: ""
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Tag(if (shift.kind == ShiftKind.EXTRA) "Доп. смена" else display.shortTitle(), bg, fg)
+                Tag((if (shift.kind == ShiftKind.EXTRA) "Доп. смена" else display.shortTitle()).let { if (LocalSketch.current) streetText(it) else it }, bg, fg)
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text + more,
+                    if (LocalSketch.current) streetText(text + more) else text + more,
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Medium,
                     maxLines = if (LocalSketch.current) Int.MAX_VALUE else 1,
@@ -244,7 +244,7 @@ private fun MainLine(
         }
         !hasSchedule -> InfoLine(AppIcons.EventRepeat, "График не настроен — настроить", MaterialTheme.colorScheme.primary, onClick = onSetupSchedule)
         else -> Text(
-            if (info?.specialDayOff == true) "Праздничный выходной" else "Выходной",
+            (if (info?.specialDayOff == true) "Праздничный выходной" else "Выходной").let { if (LocalSketch.current) streetText(it) else it },
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

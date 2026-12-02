@@ -1,7 +1,6 @@
 package io.github.ceniorpomidor.workcalendar.ui.calendar
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.BasicText
@@ -19,20 +17,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.PlatformTextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -46,44 +38,18 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 @Composable
-private fun artworkId(name: String): Int {
-    val context = LocalContext.current
-    // The photos are optional build inputs. Resolve by name so debug builds also work without them.
-    return remember(context, name) {
-        context.resources.getIdentifier(name, "drawable", context.packageName)
-    }
-}
-
-@Composable
 internal fun GraffitiNumber(number: String, digitHeight: Dp, tint: Color) {
-    val ids = number.map { artworkId("graffiti_digit_$it") }
-    if (ids.any { it == 0 }) {
-        BasicText(
-            number,
-            style = androidx.compose.ui.text.TextStyle(
-                color = tint, fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center, platformStyle = PlatformTextStyle(includeFontPadding = false),
-            ),
-            maxLines = 1,
-            softWrap = false,
-            autoSize = TextAutoSize.StepBased(7.sp, digitHeight.value.sp, 0.5.sp),
-            modifier = Modifier.height(digitHeight),
-        )
-        return
-    }
-    val digits = ids.map { painterResource(it) }
-    val widths = digits.map { digitHeight * (it.intrinsicSize.width / it.intrinsicSize.height) }
-    androidx.compose.foundation.layout.BoxWithConstraints {
-        val spacing = 1.dp
-        val naturalWidth = widths.fold(0.dp) { total, width -> total + width } - spacing * (digits.size - 1)
-        val scale = (maxWidth / naturalWidth).coerceAtMost(1f)
-        Row(horizontalArrangement = Arrangement.spacedBy(-spacing * scale), verticalAlignment = Alignment.CenterVertically) {
-            digits.forEachIndexed { index, digit ->
-                Image(digit, contentDescription = null, modifier = Modifier.size(widths[index] * scale, digitHeight * scale),
-                    contentScale = ContentScale.Fit, colorFilter = ColorFilter.tint(tint))
-            }
-        }
-    }
+    BasicText(
+        number,
+        style = androidx.compose.ui.text.TextStyle(
+            color = tint, fontFamily = Sketch.lettering(),
+            textAlign = TextAlign.Center,
+            platformStyle = PlatformTextStyle(includeFontPadding = false),
+        ),
+        maxLines = 1, softWrap = false,
+        autoSize = TextAutoSize.StepBased(8.sp, digitHeight.value.sp, .5.sp),
+        modifier = Modifier.height(digitHeight),
+    )
 }
 
 @Composable
@@ -104,30 +70,25 @@ internal fun SketchCalendarHeader(
                 }
             }
             Row {
-                HeaderAction(AppIcons.Today, "Сегодня", onToday)
-                HeaderAction(AppIcons.Search, "Поиск", onSearch)
-                HeaderAction(AppIcons.Help, "Обозначения", onHelp)
+                HeaderAction(AppIcons.Today, "Today", onToday)
+                HeaderAction(AppIcons.Search, "Search", onSearch)
+                HeaderAction(AppIcons.Help, "Legend", onHelp)
             }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            HeaderAction(AppIcons.ChevronLeft, "Предыдущий месяц", onPrevious)
+            HeaderAction(AppIcons.ChevronLeft, "Previous month", onPrevious)
             Box(Modifier.weight(1f).height(54.dp), contentAlignment = Alignment.Center) {
                 HeaderDoodles(Modifier.matchParentSize())
-                val name = month.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.forLanguageTag("ru"))
-                val id = artworkId("graffiti_month_" + month.monthValue.toString().padStart(2, '0'))
-                if (id != 0) {
-                    Image(painterResource(id), contentDescription = name,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 17.dp).height(50.dp),
-                        contentScale = ContentScale.Fit)
-                } else {
-                    BasicText(name.uppercase(Locale.forLanguageTag("ru")), Modifier.padding(horizontal = 17.dp),
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            color = Sketch.ink, fontFamily = FontFamily.SansSerif,
-                            fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
-                        ), maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(12.sp, 32.sp))
-                }
+                val name = month.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.ENGLISH)
+                BasicText(name.uppercase(Locale.ENGLISH), Modifier.fillMaxWidth().padding(horizontal = 10.dp),
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        color = Sketch.ink, fontFamily = Sketch.lettering(),
+                        fontWeight = FontWeight.Normal, textAlign = TextAlign.Center,
+                        platformStyle = PlatformTextStyle(includeFontPadding = false),
+                    ), maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(16.sp, 46.sp, 1.sp))
+
             }
-            HeaderAction(AppIcons.ChevronRight, "Следующий месяц", onNext)
+            HeaderAction(AppIcons.ChevronRight, "Next month", onNext)
         }
     }
 }

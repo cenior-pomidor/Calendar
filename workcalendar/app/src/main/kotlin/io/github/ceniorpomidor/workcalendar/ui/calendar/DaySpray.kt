@@ -47,26 +47,33 @@ private val mist = Random(32).let { random ->
 private fun DrawScope.marker(mark: CalendarMark?, style: CalendarStyle, seed: Long) {
     val w = size.width
     val h = size.height
-    val skew = ((seed xor (seed ushr 7)).mod(9) - 4) * .006f * h
-    fun stroke(color: Color, y: Float, width: Float) {
-        val path = Path().apply {
-            moveTo(.09f*w, y*h + skew)
-            quadraticTo(.46f*w, y*h - skew - 2.dp.toPx(), .91f*w, y*h - skew)
-        }
-        drawPath(path, color, style = Stroke(width, cap = StrokeCap.Round))
+    if (mark == null) return
+    val random = Random(seed)
+    val color = when (mark) {
+        CalendarMark.CONFIRMED -> Sketch.lime
+        CalendarMark.STARTED -> Color(0xFF52D8C6)
+        CalendarMark.SHIFT -> Color(0xFFB7A0E9)
+        else -> mark.fill(style)
     }
-    when (mark) {
-        null -> Unit
-        CalendarMark.CONFIRMED -> stroke(Sketch.lime.copy(alpha = .65f), minOf(.42f, 16.dp.toPx() / h), minOf(.38f*h, 15.dp.toPx()))
-        CalendarMark.STARTED -> {
-            val underline = minOf(.68f, 24.dp.toPx() / h)
-            stroke(Sketch.blue, underline, 2.dp.toPx())
-            stroke(Sketch.blue, underline + 2.dp.toPx() / h, 1.dp.toPx())
+    val path = Path().apply {
+        moveTo(w * .09f, h * .10f)
+        cubicTo(w * .37f, h * .05f, w * .73f, h * .12f, w * .92f, h * .08f)
+        lineTo(w * .94f, h * .88f)
+        quadraticTo(w * .51f, h * .97f, w * .07f, h * .89f)
+        close()
+    }
+    drawPath(path, color.copy(alpha = .54f))
+    for (width in 1..5) {
+        drawPath(path, color.copy(alpha = .045f),
+            style = Stroke(width.dp.toPx(), cap = StrokeCap.Round))
+    }
+    repeat(190) {
+        val point = Offset(random.nextFloat() * w, random.nextFloat() * h)
+        val margin = minOf(point.x / w, 1 - point.x / w, point.y / h, 1 - point.y / h)
+        if (margin > .035f) drawCircle(color.copy(alpha = .10f + random.nextFloat() * .18f),
+            (.2f + random.nextFloat() * .6f).dp.toPx(), point)
+    }
 
-        }
-        CalendarMark.SHIFT -> stroke(Sketch.violet, minOf(.68f, 24.dp.toPx() / h), 1.7.dp.toPx())
-        else -> stroke(mark.fill(style), .29f, minOf(.27f*h, 18.dp.toPx()))
-    }
 }
 
 @Composable

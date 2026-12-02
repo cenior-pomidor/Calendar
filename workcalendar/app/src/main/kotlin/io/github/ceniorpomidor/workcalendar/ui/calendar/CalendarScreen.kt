@@ -191,12 +191,13 @@ fun CalendarScreen(
     // "Отметить": hours of the shift of the day, otherwise the list of shifts without hours.
     val markShift = dayInfo?.mainShift()?.takeIf { it.status == ShiftStatus.PLANNED || it.isClosed }
     val markAwaiting = markShift?.status == ShiftStatus.PLANNED && !state.now.isBefore(markShift.plannedEnd)
-    val markLabel = when {
+    val baseMarkLabel = when {
         markShift?.isClosed == true -> "Исправить"
         markShift != null -> "Отметить"
         state.unconfirmedTotal > 0 -> "Отметить (${state.unconfirmedTotal})"
         else -> "Отметить"
     }
+    val markLabel = if (LocalSketch.current) streetText(baseMarkLabel).replace("Отметить", "Log hours") else baseMarkLabel
     val otherUnconfirmed = if (markShift != null) state.unconfirmedTotal - (if (markAwaiting) 1 else 0) else 0
 
     val art = state.settings.calendar.art
@@ -466,9 +467,9 @@ private fun SummaryTile(label: String, value: String, style: CalendarStyle, onCl
 @Composable
 private fun SketchSummary(summary: PeriodSummary?, style: CalendarStyle, onClick: () -> Unit) {
     val values = listOf(
-        "Часы: факт / план" to summary?.let { "${Formats.hoursDecimal(it.workedMinutes)} / ${Formats.hoursDecimal(it.plannedMinutes)}" },
-        "Подтверждено" to summary?.let { money(it.confirmedEarnings) },
-        "Смены" to summary?.let { "${it.workedShifts} из ${it.scheduledShifts}" },
+        "Hours: actual / plan" to summary?.let { "${Formats.hoursDecimal(it.workedMinutes)} / ${Formats.hoursDecimal(it.plannedMinutes)}" },
+        "Confirmed" to summary?.let { money(it.confirmedEarnings) },
+        "Shifts" to summary?.let { "${it.workedShifts} of ${it.scheduledShifts}" },
     )
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp)

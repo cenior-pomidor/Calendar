@@ -57,11 +57,11 @@ internal data class CalendarStyle(
         shadow = if (wall) Shadow(accent.copy(alpha = 0.34f), Offset(1.6f, 2.4f), 0.2f) else null,
         platformStyle = PlatformTextStyle(includeFontPadding = false),
     )
-    val weekdayStyle get() = titleStyle.copy(fontFamily = if (wall) Sketch.hand else classicFont, fontSize = if (wall) 15.sp else 11.sp, shadow = null)
+    val weekdayStyle get() = titleStyle.copy(fontFamily = if (wall) Sketch.tag else classicFont, fontSize = if (wall) 15.sp else 11.sp, shadow = null)
 
     fun dateStyle(small: Boolean) = titleStyle.copy(
         fontSize = if (wall) { if (small) 18.sp else 26.sp } else { if (small) 12.sp else 16.sp },
-        fontFamily = if (wall) Sketch.hand else classicFont,
+        fontFamily = if (wall) Sketch.tag else classicFont,
         fontWeight = if (wall) androidx.compose.ui.text.font.FontWeight.Bold else null,
         fontFeatureSettings = "tnum",
         shadow = null,
@@ -77,6 +77,7 @@ internal fun calendarStyle(art: AppTheme): CalendarStyle {
     return CalendarStyle(art, Sketch.paper, Sketch.paper, Sketch.sheet, Sketch.ink, Sketch.violet)
 }
 
+@Composable
 internal fun Modifier.calendarBackdrop(style: CalendarStyle): Modifier =
     if (style.wall) paperGrain() else background(Brush.verticalGradient(listOf(style.background, style.backgroundEnd)))
 
@@ -95,6 +96,12 @@ internal fun CalendarDate(
     small: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    if (style.wall) {
+        Box(modifier, contentAlignment = Alignment.Center) {
+            GraffitiNumber(number.toString(), if (small) 18.dp else 26.dp, if (holiday) style.holiday else style.ink)
+        }
+        return
+    }
     val type = style.dateStyle(small)
     Box(modifier, contentAlignment = Alignment.Center) {
         val badge = if (today) Modifier.background(style.accent, CircleShape).padding(horizontal = 4.dp) else Modifier

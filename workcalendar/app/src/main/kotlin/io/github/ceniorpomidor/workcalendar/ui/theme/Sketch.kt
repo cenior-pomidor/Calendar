@@ -5,6 +5,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawBehind
@@ -31,6 +32,15 @@ internal object Sketch {
     val orange = Color(0xFFF97316)
     val hand = FontFamily(Font(R.font.hand), Font(R.font.hand_bold, FontWeight.Bold))
     val tag = FontFamily(Font(R.font.spray))
+
+    @androidx.compose.runtime.Composable
+    fun lettering(): FontFamily {
+        val context = androidx.compose.ui.platform.LocalContext.current
+        return androidx.compose.runtime.remember(context) {
+            val id = context.resources.getIdentifier("ruthless_drippin", "font", context.packageName)
+            if (id == 0) tag else FontFamily(Font(id))
+        }
+    }
     val colors = lightColorScheme(primary = violet, onPrimary = Color.White, secondary = blue,
         background = paper, onBackground = ink, surface = paper, onSurface = ink,
         surfaceContainer = sheet, surfaceContainerLow = sheet, surfaceContainerHigh = Color(0xFFECE8DE),
@@ -56,14 +66,19 @@ internal object Sketch {
     )
 }
 
-internal fun Modifier.paperGrain() = this.drawWithCache {
-    val random = Random(911)
-    val points = List((size.width * size.height / (9.dp.toPx() * 9.dp.toPx())).toInt()) {
-        Offset(random.nextFloat() * size.width, random.nextFloat() * size.height)
-    }
-    onDrawBehind {
-        drawRect(Sketch.paper)
-        drawPoints(points, androidx.compose.ui.graphics.PointMode.Points, Sketch.ink.copy(alpha = .085f), .8.dp.toPx())
+@androidx.compose.runtime.Composable
+internal fun Modifier.paperGrain(): Modifier {
+    val wall = androidx.compose.ui.graphics.ImageBitmap.imageResource(R.drawable.graffiti_wall)
+    return drawWithCache {
+        val scale = maxOf(size.width / wall.width, size.height / wall.height)
+        val width = (wall.width * scale).toInt()
+        val height = (wall.height * scale).toInt()
+        onDrawBehind {
+            drawImage(wall,
+                dstOffset = androidx.compose.ui.unit.IntOffset((size.width.toInt() - width) / 2, (size.height.toInt() - height) / 2),
+                dstSize = androidx.compose.ui.unit.IntSize(width, height))
+            drawRect(Sketch.paper.copy(alpha = .63f))
+        }
     }
 }
 

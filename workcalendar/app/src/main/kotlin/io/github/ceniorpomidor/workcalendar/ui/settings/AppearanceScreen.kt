@@ -98,17 +98,19 @@ fun AppearanceScreen(container: AppContainer, settings: AppSettings, onBack: () 
         ScrollColumn(padding) {
             SectionCard(title = "Оформление приложения", icon = AppIcons.Contrast) {
                 TextButton(onClick = { chooseArt = true }) { Text("Тема приложения · ${c.art.title}") }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(ThemeMode.SYSTEM to "Как в системе", ThemeMode.LIGHT to "Светлая", ThemeMode.DARK to "Тёмная").forEach { (mode, label) ->
-                        FilterChip(selected = settings.theme == mode, onClick = { update { it.copy(theme = mode) } }, label = { Text(label) })
+                if (c.art == io.github.ceniorpomidor.workcalendar.domain.model.AppTheme.DEFAULT) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(ThemeMode.SYSTEM to "Как в системе", ThemeMode.LIGHT to "Светлая", ThemeMode.DARK to "Тёмная").forEach { (mode, label) ->
+                            FilterChip(selected = settings.theme == mode, onClick = { update { it.copy(theme = mode) } }, label = { Text(label) })
+                        }
                     }
+                    SwitchRow("Чёрный фон в тёмной теме", "Экономит заряд на OLED-экранах", settings.appearance.pureBlack) { v ->
+                        update { it.copy(appearance = it.appearance.copy(pureBlack = v)) }
+                    }
+                    ThinDivider()
+                    Text("Цветовая палитра", style = MaterialTheme.typography.titleSmall)
+                    PalettePicker(settings, update)
                 }
-                SwitchRow("Чёрный фон в тёмной теме", "Экономит заряд на OLED-экранах", settings.appearance.pureBlack) { v ->
-                    update { it.copy(appearance = it.appearance.copy(pureBlack = v)) }
-                }
-            }
-            SectionCard(title = "Цветовая палитра", icon = AppIcons.Palette) {
-                PalettePicker(settings, update)
             }
             SectionCard(title = "Нижнее меню", icon = AppIcons.Tune) {
                 NavItemsEditor(settings, update)

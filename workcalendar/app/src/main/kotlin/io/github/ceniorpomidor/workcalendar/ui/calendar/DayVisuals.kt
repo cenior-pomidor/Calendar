@@ -160,8 +160,8 @@ internal fun WeekHeader(days: List<DayOfWeek>, style: CalendarStyle) {
             val weekend = day == DayOfWeek.SATURDAY || day == DayOfWeek.SUNDAY
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 Text(
-                    Formats.weekdayShort(day),
-                    style = style.weekdayStyle,
+                    if (style.wall) day.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.ENGLISH) else Formats.weekdayShort(day),
+                    style = if (style.wall) style.weekdayStyle.copy(fontFamily = Sketch.lettering(), fontWeight = FontWeight.Normal) else style.weekdayStyle,
                     color = if (weekend) style.holiday else style.secondaryInk,
                     maxLines = 1,
                 )
@@ -231,7 +231,7 @@ internal fun DayCell(
             .height(height)
             .alpha(if (inMonth) 1f else if (style.wall) 1f else .58f)
             .then(decoration)
-            .then(if (selected && !style.wall) Modifier.border(1.5.dp, style.accent, shape) else Modifier)
+            .then(if (selected && (!style.wall || !isToday)) Modifier.border(1.5.dp, style.accent, if (style.wall) RoundedCornerShape(0.dp) else shape) else Modifier)
             .semantics {
                 this.selected = selected
                 contentDescription = if (payout != null) "День выплаты, ${Formats.date(day.date)}" else Formats.dayTitle(day.date)
@@ -256,7 +256,7 @@ internal fun DayCell(
             val weekend = day.date.dayOfWeek.value >= DayOfWeek.SATURDAY.value
             SketchCellLettering(
                 day.date.dayOfMonth, mark, payout, info, height, inMonth, weekend || holiday,
-                selected || isToday, seed, hasNote, hasExtra, compact, Modifier.then(lettering),
+                isToday, seed, hasNote, hasExtra, compact, Modifier.then(lettering),
             )
             return@Box
         }
@@ -368,29 +368,29 @@ internal fun PayoutTag(label: String, received: Boolean, style: CalendarStyle, s
 internal fun LegendDialog(style: CalendarStyle, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Обозначения") },
+        title = { Text(if (style.wall) "Legend" else "Обозначения") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 CalendarMark.entries.forEach { mark ->
-                    LegendRow(mark.description) {
+                    LegendRow(if (style.wall) mark.englishLabel else mark.description) {
                         Box(Modifier.size(50.dp, 24.dp).clip(tagShape).dayPaint(style, mark, null, null), contentAlignment = Alignment.Center) {
-                            Text(mark.label, style = markerText, color = style.ink, maxLines = 1)
+                            Text(if (style.wall) mark.englishLabel else mark.label, style = markerText, color = style.ink, maxLines = 1)
                         }
                     }
                 }
-                LegendRow("День аванса") { PayoutTag("А", false, style) }
-                LegendRow("День зарплаты") { PayoutTag("З", false, style) }
-                LegendRow("Другая выплата или несколько выплат в один день") { PayoutTag("₽", false, style) }
-                LegendRow("Сумма выплаты внесена") { PayoutTag("А", true, style) }
-                LegendRow("К дню есть заметка") {
+                LegendRow(if (style.wall) "Advance payday" else "День аванса") { PayoutTag("А", false, style) }
+                LegendRow(if (style.wall) "Salary payday" else "День зарплаты") { PayoutTag("З", false, style) }
+                LegendRow(if (style.wall) "Other payment or several payments" else "Другая выплата или несколько выплат в один день") { PayoutTag("₽", false, style) }
+                LegendRow(if (style.wall) "Payment received" else "Сумма выплаты внесена") { PayoutTag("А", true, style) }
+                LegendRow(if (style.wall) "Note" else "К дню есть заметка") {
                     Icon(AppIcons.EditNote, contentDescription = null, tint = style.secondaryInk, modifier = Modifier.size(18.dp))
                 }
-                LegendRow("Праздник или перенесённый выходной") {
+                LegendRow(if (style.wall) "Public holiday or extra day off" else "Праздник или перенесённый выходной") {
                     Text("23", color = style.holiday, style = style.dateStyle(small = false))
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Понятно") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(if (style.wall) "Got it" else "Понятно") } },
     )
 }
 
@@ -418,7 +418,7 @@ private fun SketchCellLettering(
     compact: Boolean,
     modifier: Modifier,
 ) {
-    val digitHeight = if (height < 38.dp) 13.dp else 19.dp
+    val digitHeight = (height - 22.dp).coerceIn(16.dp, 26.dp)
     val ink = when {
         !inMonth -> Sketch.ink.copy(alpha = .30f)
         weekend -> Sketch.blue
@@ -436,7 +436,18 @@ private fun SketchCellLettering(
                     cubicTo(.68f * w, 1.08f * h, .05f * w, 1.09f * h, .04f * w, .50f * h)
                     cubicTo(.04f * w, .20f * h + skew, .31f * w, .08f * h, .60f * w, .10f * h)
                 }
-                drawPath(path, Sketch.red, style = Stroke(2.6.dp.toPx(), cap = StrokeCap.Round))
+                for (width in 3..8) {
+                    drawPath(path, Sketch.red.copy(alpha = .045f), style = Stroke(width.dp.toPx(), cap = StrokeCap.Round))
+                }
+                drawPath(path, Sketch.red.copy(alpha = .8f), style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+                val random = kotlin.random.Random(seed)
+                repeat(100) {
+                    val t = random.nextFloat() * 2 * kotlin.math.PI
+                    val radius = .43f + (random.nextFloat() - .5f) * .14f
+                    drawCircle(Sketch.red.copy(alpha = random.nextFloat() * .35f),
+                        (.2f + random.nextFloat() * .5f).dp.toPx(),
+                        Offset(w * (.5f + radius * kotlin.math.cos(t).toFloat()), h * (.5f + radius * kotlin.math.sin(t).toFloat())))
+                }
             } else Modifier
             Box(
                 Modifier.fillMaxWidth().padding(start = 3.dp, end = if (payout == null) 3.dp else 15.dp),
@@ -458,15 +469,15 @@ private fun SketchCellLettering(
                         .border(1.dp, Sketch.ink, androidx.compose.foundation.shape.CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    SketchCellText(payout.first, 8.sp, 12.dp)
+                    SketchCellText(when (payout.first) { "А" -> "A"; "З" -> "S"; else -> payout.first }, 8.sp, 12.dp)
                 }
             }
         }
-        if (mark != null) SketchCellText(mark.label, 10.sp, 13.dp)
+        if (mark != null) SketchCellText(mark.englishLabel, 10.sp, 13.dp)
         val captionRoom = height - digitHeight - 9.dp - (if (mark != null) 13.dp else 0.dp) - 4.dp
         if (!compact && info != null && captionRoom >= 12.dp) {
             val lines = if (info.earned != null && height >= 60.dp) info.lines + compactMoney(info.earned) else info.lines
-            lines.take((captionRoom.value / 12).toInt()).forEach { SketchCellText(it, 9.sp, 12.dp) }
+            lines.take((captionRoom.value / 12).toInt()).forEach { SketchCellText(streetText(it), 9.sp, 12.dp) }
         }
     }
     if (hasExtra || hasNote) Box(modifier.fillMaxWidth().height(height).padding(1.dp)) {
@@ -484,3 +495,20 @@ private fun SketchCellText(text: String, preferred: androidx.compose.ui.unit.Tex
         autoSize = TextAutoSize.StepBased(6.sp, preferred, .5.sp),
     )
 }
+
+
+internal val CalendarMark.englishLabel: String
+    get() = when (this) {
+        CalendarMark.SHIFT -> "Shift"
+        CalendarMark.STARTED -> "On shift"
+        CalendarMark.AWAITING -> "Hours?"
+        CalendarMark.CONFIRMED -> "Logged"
+        CalendarMark.EXTRA -> "Extra"
+        CalendarMark.MISSED -> "Missed"
+        CalendarMark.CANCELLED -> "Cancelled"
+        CalendarMark.MOVED -> "Moved"
+        CalendarMark.VACATION -> "Leave"
+        CalendarMark.UNPAID -> "Unpaid"
+        CalendarMark.SICK -> "Sick"
+        CalendarMark.ABSENCE -> "Away"
+    }

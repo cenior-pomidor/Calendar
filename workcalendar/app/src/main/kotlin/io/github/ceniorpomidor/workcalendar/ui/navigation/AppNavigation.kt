@@ -511,6 +511,7 @@ private fun SketchNavigation(
         for (item in items) {
             val info = item.info
             val selected = route == info.route
+            val label = item.streetLabel
             val showLabel = labels == NavLabels.ALWAYS || (labels != NavLabels.NEVER && selected)
             val ink = if (selected) Sketch.violet else Sketch.graphite
             Column(
@@ -523,20 +524,20 @@ private fun SketchNavigation(
                     if (item == NavItem.UNCONFIRMED && unconfirmed > 0) Badge { Text(unconfirmed.toString()) }
                 }) {
                     Icon(if (selected) info.selectedIcon else info.icon,
-                        contentDescription = if (showLabel) null else info.label, tint = ink)
+                        contentDescription = if (showLabel) null else label, tint = ink)
                 }
                 if (showLabel) BasicText(
-                    info.label,
+                    label,
                     Modifier.padding(top = 3.dp).drawBehind {
                         if (selected) drawLine(Sketch.violet.copy(alpha = .46f),
                             Offset(0f, size.height + 1.dp.toPx()), Offset(size.width, size.height),
                             strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
                     },
                     style = MaterialTheme.typography.labelSmall.copy(
-                        color = ink, letterSpacing = 0.sp, textAlign = TextAlign.Center, lineHeight = 13.sp,
+                        fontFamily = Sketch.lettering(), color = ink, letterSpacing = 0.sp, textAlign = TextAlign.Center, lineHeight = 13.sp,
                     ),
                     maxLines = 1, softWrap = false,
-                    autoSize = TextAutoSize.StepBased(7.sp, 11.sp, .5.sp),
+                    autoSize = TextAutoSize.StepBased(8.sp, 14.sp, .5.sp),
                 )
             }
         }
