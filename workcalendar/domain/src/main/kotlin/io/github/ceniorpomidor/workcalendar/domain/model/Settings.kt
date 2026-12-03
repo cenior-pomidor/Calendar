@@ -116,17 +116,20 @@ enum class ApplyFromDefault {
     NEXT_MONTH,
 }
 
+@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
 @Serializable
 enum class CalendarFont(val title: String, val resourceName: String?, val englishOnly: Boolean) {
+    @kotlinx.serialization.json.JsonNames("RUTHLESS", "URBAN_DECAY")
     STANDARD("Стандартный", null, false),
     BOSSKIDS("Bosskids SHA", "calendar_bosskids", false),
     INNER_CITY("Inner City", "calendar_inner_city", true),
-    RUTHLESS("Ruthless Drippin ONE", "ruthless_drippin", true),
     JACATRA("THE JACATRA", "calendar_jacatra", true),
-    URBAN_DECAY("Urban Decay SP", "calendar_urban_decay", false),
     XYZ_KONPYUTA("XYZKonpyuta ALT", "calendar_xyz_konpyuta", false),
     RUSSIAN_PUNK("RussianPunk", "calendar_russian_punk", false),
 }
+
+@Serializable
+data class ImportedCalendarFont(val id: String, val title: String, val englishOnly: Boolean)
 
 @Serializable
 data class CalendarSettings(
@@ -137,7 +140,15 @@ data class CalendarSettings(
     val showHolidays: Boolean = true,
     val showMonthSummary: Boolean = true,
     val font: CalendarFont = CalendarFont.STANDARD,
-)
+    val importedFonts: List<ImportedCalendarFont> = emptyList(),
+    val customFontId: String? = null,
+) {
+    fun withoutImportedFont(id: String): CalendarSettings = copy(
+        importedFonts = importedFonts.filterNot { it.id == id },
+        customFontId = customFontId?.takeUnless { it == id },
+        font = if (customFontId == id) CalendarFont.STANDARD else font,
+    )
+}
 
 @Serializable
 data class AbsenceRules(

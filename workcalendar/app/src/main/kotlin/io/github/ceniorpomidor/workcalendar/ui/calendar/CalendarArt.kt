@@ -23,6 +23,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.ceniorpomidor.workcalendar.domain.model.CalendarFont
+import io.github.ceniorpomidor.workcalendar.domain.model.CalendarSettings
+import androidx.compose.ui.platform.LocalContext
+import io.github.ceniorpomidor.workcalendar.data.repo.importedFontFile
 import io.github.ceniorpomidor.workcalendar.domain.util.Formats
 import io.github.ceniorpomidor.workcalendar.ui.theme.calendarFontFamily
 import java.time.DayOfWeek
@@ -32,7 +35,8 @@ import java.util.Locale
 
 @Immutable
 internal data class CalendarStyle(
-    val font: CalendarFont,
+    val custom: Boolean,
+    val englishOnly: Boolean,
     val background: Color,
     val backgroundEnd: Color,
     val paper: Color,
@@ -45,31 +49,37 @@ internal data class CalendarStyle(
     val secondaryInk get() = lerp(ink, paper, 0.18f)
     val holiday get() = if (dark) Color(0xFFFFC8BC) else Color(0xFF853C36)
     val onAccent get() = if (dark) Color(0xFF15191D) else Color.White
-    val weekdayStyle get() = titleStyle.copy(fontSize = if (font == CalendarFont.STANDARD) 11.sp else 14.sp)
+    val weekdayStyle get() = titleStyle.copy(fontSize = if (!custom) 11.sp else 14.sp)
 
     fun dateStyle(small: Boolean) = titleStyle.copy(
-        fontSize = if (small) 12.sp else if (font == CalendarFont.STANDARD) 16.sp else 22.sp,
+        fontSize = if (small) 12.sp else if (!custom) 16.sp else 22.sp,
         fontFeatureSettings = "tnum",
     )
 
-    fun monthTitle(month: YearMonth): String = if (font.englishOnly) {
+    fun monthTitle(month: YearMonth): String = if (englishOnly) {
         month.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH))
     } else Formats.monthTitle(month)
 
-    fun weekday(day: DayOfWeek): String = if (font.englishOnly) {
+    fun weekday(day: DayOfWeek): String = if (englishOnly) {
         day.getDisplayName(java.time.format.TextStyle.SHORT, Locale.ENGLISH)
     } else Formats.weekdayShort(day)
 }
 
 @Composable
-internal fun calendarStyle(font: CalendarFont): CalendarStyle {
+internal fun calendarStyle(settings: CalendarSettings): CalendarStyle {
+    val context = LocalContext.current
+    val imported = settings.importedFonts.firstOrNull {
+        it.id == settings.customFontId && importedFontFile(context, it.id)?.isFile == true
+    }
+    val font = if (settings.customFontId != null && imported == null) CalendarFont.STANDARD else settings.font
+    val custom = imported != null || font != CalendarFont.STANDARD
     val scheme = MaterialTheme.colorScheme
     val type = TextStyle(
-        fontFamily = calendarFontFamily(font),
-        fontSize = if (font == CalendarFont.STANDARD) 22.sp else 30.sp,
+        fontFamily = calendarFontFamily(font, imported),
+        fontSize = if (!custom) 22.sp else 30.sp,
         platformStyle = PlatformTextStyle(includeFontPadding = false),
     )
-    return CalendarStyle(font, scheme.surface, scheme.surfaceContainer, scheme.surface, scheme.onSurface, scheme.primary, type)
+    return CalendarStyle(custom, imported?.englishOnly ?: font.englishOnly, scheme.surface, scheme.surfaceContainer, scheme.surface, scheme.onSurface, scheme.primary, type)
 }
 
 internal fun Modifier.calendarBackdrop(style: CalendarStyle): Modifier =

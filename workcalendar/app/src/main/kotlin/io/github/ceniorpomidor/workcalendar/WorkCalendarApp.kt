@@ -35,6 +35,7 @@ class AppContainer(val context: Context) {
     val changes: DataChanges = DataChanges()
     val log: ChangeLogger = ChangeLogger(db, clock)
     val settings: SettingsRepository = SettingsRepository(db, changes)
+    val fonts = io.github.ceniorpomidor.workcalendar.data.repo.CalendarFontRepository(context, settings)
     val calc: CalcRepository = CalcRepository(db, settings, clock)
     val schedule: ScheduleRepository = ScheduleRepository(db, settings, calc, log, changes, clock)
     val shifts: ShiftRepository = ShiftRepository(db, calc, log, changes, clock)

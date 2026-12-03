@@ -42,6 +42,36 @@ class AppearanceTest {
     }
 
     @Test
+    fun `removed built in fonts preserve the other settings`() {
+        for (name in listOf("RUTHLESS", "URBAN_DECAY")) {
+            val backup = BackupCodec.decode("""{"settings":{"calendar":{"font":"$name","showHolidays":false}}}""")
+            assertEquals(CalendarFont.STANDARD, backup.settings.calendar.font)
+            assertEquals(false, backup.settings.calendar.showHolidays)
+        }
+    }
+
+    @Test
+    fun `deleting the selected imported font returns to standard`() {
+        val a = io.github.ceniorpomidor.workcalendar.domain.model.ImportedCalendarFont("a".repeat(64), "Example", false)
+        val b = a.copy(id = "b".repeat(64))
+        val calendar = io.github.ceniorpomidor.workcalendar.domain.model.CalendarSettings(
+            font = CalendarFont.INNER_CITY, importedFonts = listOf(a, b), customFontId = a.id,
+        )
+        val otherDeleted = calendar.withoutImportedFont(b.id)
+        assertEquals(a.id, otherDeleted.customFontId)
+        val selectedDeleted = calendar.withoutImportedFont(a.id)
+        assertEquals(null, selectedDeleted.customFontId)
+        assertEquals(CalendarFont.STANDARD, selectedDeleted.font)
+        assertEquals(listOf(b), selectedDeleted.importedFonts)
+        val saved = BackupCodec.decode(BackupCodec.encode(
+            io.github.ceniorpomidor.workcalendar.domain.backup.BackupFile(
+                settings = io.github.ceniorpomidor.workcalendar.domain.model.AppSettings(calendar = calendar),
+            ),
+        ))
+        assertEquals(calendar, saved.settings.calendar)
+    }
+
+    @Test
     fun `text is readable in every palette`() {
         for (palette in ColorPalette.entries) {
             for (dark in listOf(false, true)) {

@@ -174,6 +174,31 @@ $UI tap "Стандартный" 1 1 15 || exit 1
 $UI route "calendar"
 $UI dump font-standard 0 "$(month_title 0)" || exit 1
 
+# Import via the Android file picker and remove the selected custom font.
+adb shell mkdir -p /sdcard/Download
+adb push workcalendar/app/src/main/res/font/calendar_inner_city.ttf /sdcard/Download/Imported-Test.ttf
+$UI route "settings/display"
+$UI tap "Добавить шрифт TTF/OTF" 1 1 15 || exit 1
+$UI dump font-document-picker 0 || exit 1
+$UI tap "Show roots" 1 0 4
+$UI tap "Downloads" 1 0 4
+$UI tap "Imported-Test.ttf" 1 1 12 || exit 1
+$UI dump font-imported 0 "Шрифт добавлен" "английском" || exit 1
+$UI tap "Удалить шрифт Imported-Test" 1 1 15 || exit 1
+$UI dump font-delete-confirm 0 "Удалить шрифт?" "Будет выбран стандартный шрифт" || exit 1
+$UI tap "Удалить" 1 0 5
+$UI dump font-deleted 0 "Шрифт удалён" || exit 1
+python3 - <<'PYFONT'
+import sys
+sys.path.insert(0, "workcalendar/ci")
+import ui
+root = ui.dump_xml()
+assert root is not None
+assert ui.find(root, "Imported-Test", exact=True) is None
+PYFONT
+$UI route "calendar"
+$UI dump font-import-removed 0 "$(month_title 0)" || exit 1
+
 # ---- Alarms: before every shift, one more at 06:30 on working days, one on a day off, test ring ----
 $UI tap "Будильник" 1
 $UI dump alarm 0 "Будильников нет" || exit 1

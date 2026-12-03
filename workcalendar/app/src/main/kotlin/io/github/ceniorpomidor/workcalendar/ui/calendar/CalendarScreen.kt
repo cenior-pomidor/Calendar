@@ -194,7 +194,7 @@ fun CalendarScreen(
     }
     val otherUnconfirmed = if (markShift != null) state.unconfirmedTotal - (if (markAwaiting) 1 else 0) else 0
 
-    val style = calendarStyle(state.settings.calendar.font)
+    val style = calendarStyle(state.settings.calendar)
     Scaffold(
         containerColor = style.background,
         contentColor = style.ink,

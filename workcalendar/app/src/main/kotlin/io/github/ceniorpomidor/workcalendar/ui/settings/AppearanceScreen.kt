@@ -100,9 +100,7 @@ fun AppearanceScreen(container: AppContainer, settings: AppSettings, onBack: () 
                     update { it.copy(appearance = it.appearance.copy(pureBlack = v)) }
                 }
             }
-            CalendarFontPicker(c.font) { selected ->
-                update { it.copy(calendar = it.calendar.copy(font = selected)) }
-            }
+            CalendarFontPicker(container, c)
             SectionCard(title = "Цветовая палитра", icon = AppIcons.Palette) {
                 PalettePicker(settings, update)
             }

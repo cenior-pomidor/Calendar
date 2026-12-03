@@ -9,42 +9,7 @@ www.din-studio.com
 calendar_inner_city.ttf
 Typeface © (your company). 2011. All Rights Reserved
 
-ruthless_drippin.ttf
-Copyright (c) 2011 by Måns Grebäck. All rights reserved.
-Ruthless Drippin ONE is a trademark of Måns Grebäck.
-Måns Grebäck
-Please read this before any use of the font.
-
------------------------
-
-This font is for PERSONAL USE ONLY:
-
-Do not under any circumstances use the font in public media unless 
-permission is given from designer Måns Grebäck or legal reseller. 
-
-You may not share this font, neither on websites or to other computers,
-unless Måns Grebäck's permission is given.
-
-If you do not accept these agreements, do not install or use the font. 
-
-
------------------------
-
-For further information, purchase and licence, please contact designer:
-
-Måns Grebäck 
-mawns@live.se
-+46763068614 (Sweden)
-
-http://www.mawns.com
-http://www.mawns.com/pages/license.html
-
 calendar_jacatra.otf
-
-calendar_urban_decay.otf
-Sasha Pavljenko & zofos
-Shareware
-https://www.gnu.org/philosophy/categories.en.html
 
 calendar_xyz_konpyuta.ttf
 Copyright © 2026 XYZ Co. Inc.
