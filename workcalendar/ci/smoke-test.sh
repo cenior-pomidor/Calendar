@@ -162,41 +162,17 @@ $UI dump appearance-after 0 || exit 1
 $UI route "calendar"
 $UI dump calendar-green 1 "=Будильник" || exit 1
 
-# Switch each calendar skin through Settings and verify the month is still interactive.
-for theme in "Граффити" "Стандартная"; do
-  $UI route "settings/display"
-  $UI tap "Тема приложения ·" 0 1 15 || exit 1
-  if [ "$theme" = "Граффити" ]; then
-    $UI dump theme-picker 0 "Тема приложения" "=Стандартная" "=Граффити" || exit 1
-  fi
-  $UI tap-until "$theme" "Тема приложения · $theme" || exit 1
-  $UI route "calendar"
-  if [ "$theme" = "Граффити" ]; then
-    $UI tap "Today" 1 || exit 1
-    $UI dump "theme-$theme" 0 "Edit" || exit 1
-  else
-    $UI tap "Сегодня" 1 || exit 1
-    $UI dump "theme-$theme" 0 "Изменить" || exit 1
-  fi
-  if [ "$theme" = "Граффити" ]; then
-    # The runner starts with the hardware display size and density.
-    adb shell wm size 720x1440
-    adb shell wm density 320
-    adb shell settings put system font_scale 1.3
-    $UI route "calendar"
-    $UI dump sketch-360dp 0 "=Edit" "Log hours" \
-      "=Hours: actual / plan" "=Confirmed" "=Shifts" \
-      "=Calendar" "=Finance" "=Alarms" "=Settings" || exit 1
-    $UI route "finance"
-    $UI dump sketch-finance 0 "Финансы" || exit 1
-    $UI route "settings/display"
-    $UI dump sketch-settings 0 "Тема приложения · Граффити" || exit 1
-    adb shell wm size reset
-    adb shell wm density reset
-    adb shell settings put system font_scale 1
-    $UI route "calendar"
-  fi
-done
+# Calendar fonts are independent from the light/dark theme.
+$UI route "settings/display"
+$UI tap "Inner City" 1 1 15 || exit 1
+$UI dump font-english-warning 0 "английском" || exit 1
+$UI route "calendar"
+$UI tap "Сегодня" 1 || exit 1
+$UI dump font-english 0 "Изменить" || exit 1
+$UI route "settings/display"
+$UI tap "Стандартный" 1 1 15 || exit 1
+$UI route "calendar"
+$UI dump font-standard 0 "$(month_title 0)" || exit 1
 
 # ---- Alarms: before every shift, one more at 06:30 on working days, one on a day off, test ring ----
 $UI tap "Будильник" 1

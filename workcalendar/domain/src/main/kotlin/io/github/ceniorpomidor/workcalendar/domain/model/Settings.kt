@@ -3,9 +3,7 @@
 package io.github.ceniorpomidor.workcalendar.domain.model
 
 import io.github.ceniorpomidor.workcalendar.domain.util.LocalDateSerializer
-import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonNames
 import kotlinx.serialization.UseSerializers
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -118,14 +116,13 @@ enum class ApplyFromDefault {
     NEXT_MONTH,
 }
 
-@OptIn(ExperimentalSerializationApi::class)
 @Serializable
-enum class AppTheme(val title: String) {
-    // Keep settings and backups written by 1.5.x readable when a skin is retired.
-    @kotlinx.serialization.SerialName("CLASSIC")
-    @JsonNames("BANDS", "AURORA", "COMIC", "OFFICE")
-    DEFAULT("Стандартная"),
-    GRAFFITI("Граффити"),
+enum class CalendarFont(val title: String, val resourceName: String?, val englishOnly: Boolean) {
+    STANDARD("Стандартный", null, false),
+    BOSSKIDS("Bosskids SHA", "calendar_bosskids", false),
+    INNER_CITY("Inner City", "calendar_inner_city", true),
+    RUTHLESS("Ruthless Drippin ONE", "ruthless_drippin", true),
+    JACATRA("THE JACATRA", "calendar_jacatra", true),
 }
 
 @Serializable
@@ -136,7 +133,7 @@ data class CalendarSettings(
     val showDayEarnings: Boolean = false,
     val showHolidays: Boolean = true,
     val showMonthSummary: Boolean = true,
-    val art: AppTheme = AppTheme.DEFAULT,
+    val font: CalendarFont = CalendarFont.STANDARD,
 )
 
 @Serializable

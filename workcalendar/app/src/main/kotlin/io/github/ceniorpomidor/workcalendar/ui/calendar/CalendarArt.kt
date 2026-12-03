@@ -1,6 +1,5 @@
 package io.github.ceniorpomidor.workcalendar.ui.calendar
 
-import io.github.ceniorpomidor.workcalendar.ui.theme.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -14,77 +13,71 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.ceniorpomidor.workcalendar.R
-import io.github.ceniorpomidor.workcalendar.domain.model.AppTheme
-
-private val classicFont = FontFamily(Font(R.font.calendar_inter))
-
+import io.github.ceniorpomidor.workcalendar.domain.model.CalendarFont
+import io.github.ceniorpomidor.workcalendar.domain.util.Formats
+import io.github.ceniorpomidor.workcalendar.ui.theme.calendarFontFamily
+import java.time.DayOfWeek
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 @Immutable
 internal data class CalendarStyle(
-    val art: AppTheme,
+    val font: CalendarFont,
     val background: Color,
     val backgroundEnd: Color,
     val paper: Color,
     val ink: Color,
     val accent: Color,
+    val titleStyle: TextStyle,
 ) {
-    val wall get() = art == AppTheme.GRAFFITI
     val dark get() = paper.luminance() < 0.4f
-    val rule get() = if (wall) Color(0xFF222222).copy(alpha = .22f) else ink.copy(alpha = 0.13f)
+    val rule get() = ink.copy(alpha = 0.13f)
     val secondaryInk get() = lerp(ink, paper, 0.18f)
-    val holiday get() = if (wall) Sketch.blue else if (dark) Color(0xFFFFC8BC) else Color(0xFF853C36)
+    val holiday get() = if (dark) Color(0xFFFFC8BC) else Color(0xFF853C36)
     val onAccent get() = if (dark) Color(0xFF15191D) else Color.White
-
-    val titleStyle get() = TextStyle(
-        fontFamily = if (wall) Sketch.tag else classicFont,
-        fontSize = if (wall) 30.sp else 22.sp,
-        letterSpacing = if (wall) 0.35.sp else 0.sp,
-        shadow = if (wall) Shadow(accent.copy(alpha = 0.34f), Offset(1.6f, 2.4f), 0.2f) else null,
-        platformStyle = PlatformTextStyle(includeFontPadding = false),
-    )
-    val weekdayStyle get() = titleStyle.copy(fontFamily = if (wall) Sketch.tag else classicFont, fontSize = if (wall) 15.sp else 11.sp, shadow = null)
+    val weekdayStyle get() = titleStyle.copy(fontSize = if (font == CalendarFont.STANDARD) 11.sp else 14.sp)
 
     fun dateStyle(small: Boolean) = titleStyle.copy(
-        fontSize = if (wall) { if (small) 18.sp else 26.sp } else { if (small) 12.sp else 16.sp },
-        fontFamily = if (wall) Sketch.tag else classicFont,
-        fontWeight = if (wall) androidx.compose.ui.text.font.FontWeight.Bold else null,
+        fontSize = if (small) 12.sp else if (font == CalendarFont.STANDARD) 16.sp else 22.sp,
         fontFeatureSettings = "tnum",
-        shadow = null,
     )
+
+    fun monthTitle(month: YearMonth): String = if (font.englishOnly) {
+        month.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH))
+    } else Formats.monthTitle(month)
+
+    fun weekday(day: DayOfWeek): String = if (font.englishOnly) {
+        day.getDisplayName(java.time.format.TextStyle.SHORT, Locale.ENGLISH)
+    } else Formats.weekdayShort(day)
 }
 
 @Composable
-internal fun calendarStyle(art: AppTheme): CalendarStyle {
+internal fun calendarStyle(font: CalendarFont): CalendarStyle {
     val scheme = MaterialTheme.colorScheme
-    if (art == AppTheme.DEFAULT) {
-        return CalendarStyle(art, scheme.surface, scheme.surfaceContainer, scheme.surface, scheme.onSurface, scheme.primary)
-    }
-    return CalendarStyle(art, Sketch.paper, Sketch.paper, Sketch.sheet, Sketch.ink, Sketch.violet)
+    val type = TextStyle(
+        fontFamily = calendarFontFamily(font),
+        fontSize = if (font == CalendarFont.STANDARD) 22.sp else 30.sp,
+        platformStyle = PlatformTextStyle(includeFontPadding = false),
+    )
+    return CalendarStyle(font, scheme.surface, scheme.surfaceContainer, scheme.surface, scheme.onSurface, scheme.primary, type)
 }
 
-@Composable
 internal fun Modifier.calendarBackdrop(style: CalendarStyle): Modifier =
-    if (style.wall) paperGrain() else background(Brush.verticalGradient(listOf(style.background, style.backgroundEnd)))
+    background(Brush.verticalGradient(listOf(style.background, style.backgroundEnd)))
 
 internal fun Modifier.calendarSheet(style: CalendarStyle, textured: Boolean = false): Modifier {
-    if (style.wall && textured) return this
-    val shape = RoundedCornerShape(if (style.wall) 8.dp else 12.dp)
-    return sticker(style.wall).clip(shape).background(style.paper).border(1.dp, style.rule, shape)
+    val shape = RoundedCornerShape(12.dp)
+    return clip(shape).background(style.paper).border(1.dp, style.rule, shape)
 }
 
 @Composable
@@ -96,12 +89,6 @@ internal fun CalendarDate(
     small: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    if (style.wall) {
-        Box(modifier, contentAlignment = Alignment.Center) {
-            GraffitiNumber(number.toString(), if (small) 18.dp else 26.dp, if (holiday) style.holiday else style.ink)
-        }
-        return
-    }
     val type = style.dateStyle(small)
     Box(modifier, contentAlignment = Alignment.Center) {
         val badge = if (today) Modifier.background(style.accent, CircleShape).padding(horizontal = 4.dp) else Modifier
@@ -109,7 +96,7 @@ internal fun CalendarDate(
             number.toString(),
             modifier = badge,
             style = type.copy(color = when {
-                today && !style.wall -> style.onAccent
+                today -> style.onAccent
                 holiday -> style.holiday
                 else -> style.ink
             }),

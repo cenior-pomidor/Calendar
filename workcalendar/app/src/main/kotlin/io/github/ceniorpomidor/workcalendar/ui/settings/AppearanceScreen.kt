@@ -56,7 +56,6 @@ import io.github.ceniorpomidor.workcalendar.domain.model.NavItem
 import io.github.ceniorpomidor.workcalendar.domain.model.NavLabels
 import io.github.ceniorpomidor.workcalendar.domain.model.ThemeMode
 import io.github.ceniorpomidor.workcalendar.domain.util.Formats
-import io.github.ceniorpomidor.workcalendar.ui.calendar.CalendarArtPicker
 import io.github.ceniorpomidor.workcalendar.ui.components.ScrollColumn
 import io.github.ceniorpomidor.workcalendar.ui.components.SectionCard
 import io.github.ceniorpomidor.workcalendar.ui.components.SubScreen
@@ -88,29 +87,24 @@ private val rainbow = Brush.sweepGradient(listOf(Color.Red, Color.Yellow, Color.
 @Composable
 fun AppearanceScreen(container: AppContainer, settings: AppSettings, onBack: () -> Unit) {
     val update = rememberSettingsUpdater(container)
-    var chooseArt by remember { mutableStateOf(false) }
     val c = settings.calendar
-    if (chooseArt) CalendarArtPicker(c.art, { chooseArt = false }) { selected ->
-        update { it.copy(calendar = it.calendar.copy(art = selected)) }
-        chooseArt = false
-    }
     SubScreen(title = "Оформление", onBack = onBack) { padding ->
         ScrollColumn(padding) {
-            SectionCard(title = "Оформление приложения", icon = AppIcons.Contrast) {
-                TextButton(onClick = { chooseArt = true }) { Text("Тема приложения · ${c.art.title}") }
-                if (c.art == io.github.ceniorpomidor.workcalendar.domain.model.AppTheme.DEFAULT) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(ThemeMode.SYSTEM to "Как в системе", ThemeMode.LIGHT to "Светлая", ThemeMode.DARK to "Тёмная").forEach { (mode, label) ->
-                            FilterChip(selected = settings.theme == mode, onClick = { update { it.copy(theme = mode) } }, label = { Text(label) })
-                        }
+            SectionCard(title = "Тема", icon = AppIcons.Contrast) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(ThemeMode.SYSTEM to "Как в системе", ThemeMode.LIGHT to "Светлая", ThemeMode.DARK to "Тёмная").forEach { (mode, label) ->
+                        FilterChip(selected = settings.theme == mode, onClick = { update { it.copy(theme = mode) } }, label = { Text(label) })
                     }
-                    SwitchRow("Чёрный фон в тёмной теме", "Экономит заряд на OLED-экранах", settings.appearance.pureBlack) { v ->
-                        update { it.copy(appearance = it.appearance.copy(pureBlack = v)) }
-                    }
-                    ThinDivider()
-                    Text("Цветовая палитра", style = MaterialTheme.typography.titleSmall)
-                    PalettePicker(settings, update)
                 }
+                SwitchRow("Чёрный фон в тёмной теме", "Экономит заряд на OLED-экранах", settings.appearance.pureBlack) { v ->
+                    update { it.copy(appearance = it.appearance.copy(pureBlack = v)) }
+                }
+            }
+            CalendarFontPicker(c.font) { selected ->
+                update { it.copy(calendar = it.calendar.copy(font = selected)) }
+            }
+            SectionCard(title = "Цветовая палитра", icon = AppIcons.Palette) {
+                PalettePicker(settings, update)
             }
             SectionCard(title = "Нижнее меню", icon = AppIcons.Tune) {
                 NavItemsEditor(settings, update)

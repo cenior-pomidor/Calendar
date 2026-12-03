@@ -1,7 +1,7 @@
 package io.github.ceniorpomidor.workcalendar.domain
 
 import io.github.ceniorpomidor.workcalendar.domain.backup.BackupCodec
-import io.github.ceniorpomidor.workcalendar.domain.model.AppTheme
+import io.github.ceniorpomidor.workcalendar.domain.model.CalendarFont
 import io.github.ceniorpomidor.workcalendar.domain.color.ThemeColors
 import io.github.ceniorpomidor.workcalendar.domain.color.Tones
 import io.github.ceniorpomidor.workcalendar.domain.model.ColorPalette
@@ -26,9 +26,17 @@ class AppearanceTest {
         for (name in listOf("OFFICE", "BANDS", "COMIC", "AURORA", "CLASSIC", "GRAFFITI")) {
             val json = """{"settings":{"calendar":{"art":"$name","showHolidays":false}}}"""
             val backup = BackupCodec.decode(json)
-            val expected = if (name == "GRAFFITI") AppTheme.GRAFFITI else AppTheme.DEFAULT
-            assertEquals(expected, backup.settings.calendar.art)
+            assertEquals(CalendarFont.STANDARD, backup.settings.calendar.font)
             assertEquals(false, backup.settings.calendar.showHolidays)
+            assertEquals(backup, BackupCodec.decode(BackupCodec.encode(backup)))
+        }
+    }
+
+    @Test
+    fun `calendar font survives backup round trip`() {
+        for (font in CalendarFont.entries) {
+            val backup = BackupCodec.decode("""{"settings":{"calendar":{"font":"${font.name}"}}}""")
+            assertEquals(font, backup.settings.calendar.font)
             assertEquals(backup, BackupCodec.decode(BackupCodec.encode(backup)))
         }
     }

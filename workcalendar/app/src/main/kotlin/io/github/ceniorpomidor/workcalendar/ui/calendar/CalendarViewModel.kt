@@ -9,7 +9,6 @@ import io.github.ceniorpomidor.workcalendar.domain.alarm.AlarmPlanner
 import io.github.ceniorpomidor.workcalendar.domain.model.Absence
 import io.github.ceniorpomidor.workcalendar.domain.model.AbsenceType
 import io.github.ceniorpomidor.workcalendar.domain.model.AppSettings
-import io.github.ceniorpomidor.workcalendar.domain.model.AppTheme
 import io.github.ceniorpomidor.workcalendar.domain.model.ManualAccrual
 import io.github.ceniorpomidor.workcalendar.domain.model.Money
 import io.github.ceniorpomidor.workcalendar.domain.model.Payment
@@ -149,39 +148,6 @@ class CalendarViewModel(private val c: AppContainer) : ViewModel() {
             }
         }
     }
-
-    // The calendar destination survives editors on the navigation stack. Compare the last
-    // displayed records on return so cancelling an editor and the clock tick do not spray a date.
-    private var displayed: CalendarUiState? = null
-
-    internal fun calendarEdits(current: CalendarUiState, visibleMonth: YearMonth): Map<LocalDate, DayPaint> {
-        if (current.month != visibleMonth) return emptyMap()
-        val previous = displayed
-        displayed = current
-        if (current.settings.calendar.art != AppTheme.GRAFFITI ||
-            previous?.settings?.calendar?.art != AppTheme.GRAFFITI || previous.month != current.month
-        ) return emptyMap()
-        val first = visibleMonth.atDay(1).with(previousOrSame(current.settings.calendar.firstDayOfWeek))
-        return buildMap {
-            for (offset in 0L until 42L) {
-                val date = first.plusDays(offset)
-                val before = previous.days[date] ?: continue
-                val after = current.days[date] ?: continue
-                val reason = when {
-                    before.shifts != after.shifts || before.absence != after.absence -> PaintReason.SHIFT
-                    before.note != after.note -> PaintReason.NOTE
-                    before.payouts.map { it.rule to it.payment } != after.payouts.map { it.rule to it.payment } -> PaintReason.PAYOUT
-                    before.holidayName != after.holidayName || before.specialDayOff != after.specialDayOff -> PaintReason.HOLIDAY
-                    previous.settings.alarm != current.settings.alarm && previous.alarmMarks(before) != current.alarmMarks(after) -> PaintReason.ALARM
-                    else -> continue
-                }
-                put(date, DayPaint(before.calendarMark(), reason))
-            }
-        }
-    }
-
-    private fun CalendarUiState.alarmMarks(day: DayInfo) =
-        AlarmPlanner.forDay(settings.alarm, day.date, day.shifts).map { Triple(it.ring.alarm.id, it.ring.at, it.on) }
 
     fun select(date: LocalDate) {
         selectedDate.value = date

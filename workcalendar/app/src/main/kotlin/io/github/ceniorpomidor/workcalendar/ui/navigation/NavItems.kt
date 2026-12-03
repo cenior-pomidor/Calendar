@@ -28,17 +28,3 @@ val NavItem.title: String
         NavItem.SCHEDULE -> "График работы"
         else -> info.label
     }
-
-
-internal val NavItem.streetLabel: String
-    get() = when (this) {
-        NavItem.CALENDAR -> "Calendar"
-        NavItem.FINANCE -> "Finance"
-        NavItem.STATS -> "Stats"
-        NavItem.HISTORY -> "History"
-        NavItem.UNCONFIRMED -> "Log hours"
-        NavItem.ALARM -> "Alarms"
-        NavItem.SEARCH -> "Search"
-        NavItem.SCHEDULE -> "Schedule"
-        NavItem.SETTINGS -> "Settings"
-    }
