@@ -123,6 +123,9 @@ enum class CalendarFont(val title: String, val resourceName: String?, val englis
     INNER_CITY("Inner City", "calendar_inner_city", true),
     RUTHLESS("Ruthless Drippin ONE", "ruthless_drippin", true),
     JACATRA("THE JACATRA", "calendar_jacatra", true),
+    URBAN_DECAY("Urban Decay SP", "calendar_urban_decay", false),
+    XYZ_KONPYUTA("XYZKonpyuta ALT", "calendar_xyz_konpyuta", false),
+    RUSSIAN_PUNK("RussianPunk", "calendar_russian_punk", false),
 }
 
 @Serializable
