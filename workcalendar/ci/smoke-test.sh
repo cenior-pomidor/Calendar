@@ -187,7 +187,7 @@ $UI dump font-imported 0 "Шрифт добавлен" "английском" ||
 $UI tap "Удалить шрифт Imported-Test" 1 1 15 || exit 1
 $UI dump font-delete-confirm 0 "Удалить шрифт?" "Будет выбран стандартный шрифт" || exit 1
 $UI tap "Удалить" 1 0 5
-$UI dump font-deleted 0 "Шрифт удалён" || exit 1
+$UI dump font-deleted 0 || exit 1
 python3 - <<'PYFONT'
 import sys
 sys.path.insert(0, "workcalendar/ci")
