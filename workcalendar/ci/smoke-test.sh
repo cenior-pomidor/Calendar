@@ -226,6 +226,36 @@ $UI dump alarm-day-new 0 "Новый будильник" || exit 1
 $UI tap "Сохранить" 1
 sleep 4
 $UI dump day-alarm 1 "07:00" "Изменить" "Отметить" || exit 1
+# Edit the note directly from its icon/text in the selected day's details.
+$UI tap "Изменить" 1
+$UI tap "Заметка" 1 1 12
+$UI dump note-create 0 "Текст заметки" || exit 1
+$UI tap "Текст заметки" 1 0 4
+$UI type CalendarNote
+$UI hide-keyboard
+$UI tap "Сохранить" 1
+$UI show CalendarNote
+$UI tap CalendarNote 1 0 8
+$UI dump note-direct-editor 0 "Заметка ·" "CalendarNote" || exit 1
+$UI tap CalendarNote 1 0 4
+adb shell input keyevent KEYCODE_MOVE_END
+$UI type _edited
+$UI hide-keyboard
+$UI tap "Сохранить" 1
+$UI show CalendarNote_edited
+$UI dump note-direct-saved 0 CalendarNote_edited || exit 1
+$UI tap CalendarNote_edited 1 0 8
+$UI dump note-direct-reopened 0 "Заметка ·" CalendarNote_edited || exit 1
+$UI tap "Удалить" 1 0 4
+$UI dump note-direct-deleted 0 || exit 1
+python3 - <<'PYNOTE'
+import sys
+sys.path.insert(0, "workcalendar/ci")
+import ui
+root = ui.dump_xml()
+assert root is not None
+assert ui.find(root, "CalendarNote_edited") is None
+PYNOTE
 $UI route "alarm"
 $UI tap "Проверить будильник"
 $UI wait alarm-test "Отложить на 10 мин" 30 || exit 1
