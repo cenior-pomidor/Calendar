@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -89,6 +90,7 @@ fun DayPanel(
     markLabel: String,
     markEnabled: Boolean,
     onEdit: () -> Unit,
+    onEditNote: () -> Unit,
     onMark: () -> Unit,
     onOpenAbsence: (Absence) -> Unit,
     onOpenPayout: (PayoutInstance) -> Unit,
@@ -121,7 +123,7 @@ fun DayPanel(
             }
             MainLine(info, calc, now, hasSchedule, onOpenAbsence, onSetupSchedule)
             info?.payouts?.forEach { payout -> PayoutLine(payout, onClick = { onOpenPayout(payout) }) }
-            ExtrasLine(alarms, info?.note)
+            ExtrasLine(alarms, info?.note, onEditNote)
             if (otherUnconfirmed > 0) {
                 InfoLine(
                     AppIcons.Pending,
@@ -228,30 +230,37 @@ private fun PayoutLine(payout: PayoutInstance, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ExtrasLine(alarms: List<AlarmOfDay>, note: String?) {
+private fun ExtrasLine(alarms: List<AlarmOfDay>, note: String?, onEditNote: () -> Unit) {
     if (alarms.isEmpty() && note.isNullOrBlank()) return
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Column {
         if (alarms.isNotEmpty()) {
             val on = alarms.filter { it.on }
-            Icon(
-                if (on.isEmpty()) AppIcons.AlarmOff else AppIcons.Alarm,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(16.dp),
-            )
-            Spacer(Modifier.width(4.dp))
-            Text(
-                if (on.isEmpty()) "будильник выключен" else on.joinToString(", ") { Formats.time(it.ring.at) },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-            )
-            Spacer(Modifier.width(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    if (on.isEmpty()) AppIcons.AlarmOff else AppIcons.Alarm,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp),
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    if (on.isEmpty()) "будильник выключен" else on.joinToString(", ") { Formats.time(it.ring.at) },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
         }
         if (!note.isNullOrBlank()) {
-            Icon(AppIcons.Note, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(4.dp))
-            Text(note, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    .clickable(onClickLabel = "Изменить заметку", onClick = onEditNote),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(AppIcons.Note, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(note, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }

@@ -260,7 +260,7 @@ private fun AlarmsDialog(date: LocalDate, alarms: DayAlarmsUi, onDismiss: () -> 
 }
 
 @Composable
-private fun NoteDialog(date: LocalDate, current: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+internal fun NoteDialog(date: LocalDate, current: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
     var text by rememberSaveable { mutableStateOf(current) }
     AlertDialog(
         onDismissRequest = onDismiss,

@@ -162,6 +162,8 @@ fun CalendarScreen(
     }
 
     var editing by rememberSaveable { mutableStateOf(false) }
+    var noteDate by rememberSaveable { mutableStateOf<String?>(null) }
+    var noteText by rememberSaveable { mutableStateOf("") }
     val actions = ShiftActions(
         edit = { onEditShift(it.id) },
         move = { shift, date -> scope.launchSafely(snackbar, success = "Смена перенесена на ${Formats.shortDate(date)}") { container.shifts.move(shift.id, date) } },
@@ -278,6 +280,10 @@ fun CalendarScreen(
                 markLabel = markLabel,
                 markEnabled = markShift != null || state.unconfirmedTotal > 0,
                 onEdit = { editing = true },
+                onEditNote = {
+                    noteText = dayInfo?.note.orEmpty()
+                    noteDate = selected.toString()
+                },
                 onMark = { if (markShift != null) onConfirmShift(markShift.id) else onOpenUnconfirmed() },
                 onOpenAbsence = { onOpenAbsence(it.id) },
                 onOpenPayout = { onOpenPayout(it.key) },
@@ -314,6 +320,15 @@ fun CalendarScreen(
                 }
             }
         }
+    }
+    noteDate?.let { value ->
+        val date = LocalDate.parse(value)
+        NoteDialog(
+            date = date,
+            current = noteText,
+            onSave = { text -> scope.launchSafely(snackbar) { vm.saveNote(date, text) } },
+            onDismiss = { noteDate = null },
+        )
     }
     if (legend) LegendDialog(style) { legend = false }
     if (editing) {
