@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.data/
+*.tsbuildinfo
+engine/build/
+playwright-report/
+test-results/
+engine-standalone/build/
+engine-standalone/.gradle/
+engine-standalone/.kotlin/

@@ -1,0 +1,19 @@
+[Unit]
+Description=Work Calendar Kotlin calculation engine
+After=network.target
+[Service]
+User=work-calendar
+Group=work-calendar
+WorkingDirectory=/opt/work-calendar/current
+ExecStart=/usr/bin/java -Xms32m -Xmx128m -cp /opt/work-calendar/current/engine/lib/* io.github.ceniorpomidor.workcalendar.web.MainKt
+Environment=ENGINE_PORT=3212
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateDevices=true
+MemoryMax=256M
+[Install]
+WantedBy=multi-user.target
