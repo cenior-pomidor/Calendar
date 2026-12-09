@@ -1683,11 +1683,13 @@ export default function App() {
                   type="number"
                   min="-720"
                   max="720"
-                  value={d.settings.notifications.shiftEndDelayMinutes || 0}
-                  onChange={(e: any) => {
+                  defaultValue={d.settings.notifications.shiftEndDelayMinutes || 0}
+                  key={d.settings.notifications.shiftEndDelayMinutes || 0}
+                  onBlur={(e: any) => {
                     const n = Number(e.target.value);
-                    if (n >= -720 && n <= 720)
+                    if (e.target.value !== "" && Number.isInteger(n) && n >= -720 && n <= 720)
                       setting("notifications", "shiftEndDelayMinutes", n);
+                    else { e.target.value = String(d.settings.notifications.shiftEndDelayMinutes || 0); notify("Укажите целое число от −720 до 720"); }
                   }}
                   hint="−720 — за 12 часов до конца; 0 — в конце; 60 — через час"
                 />
@@ -3397,7 +3399,7 @@ function ScheduleForm({
                 key={key}
                 type="button"
                 className={preset === key ? "active" : ""}
-                onClick={() => setPreset(key)}
+                onClick={() => {setPreset(key);setSkip(key === "5x2");}}
               >
                 <b>{title}</b>
                 <small>{sub}</small>

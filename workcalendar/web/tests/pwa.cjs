@@ -37,7 +37,7 @@ const {request:httpsRequest}=require('node:https');
     await bottom.getByRole('button',{name:'Настройки',exact:true}).click();
     await page.getByRole('button',{name:'Тёмная',exact:true}).click();
     await page.getByRole('combobox',{name:'Шрифт календаря',exact:true}).selectOption('STANDARD');
-    await page.getByRole('spinbutton',{name:'Смещение от конца смены, минут',exact:true}).fill('-720');
+    const offset=page.getByRole('spinbutton',{name:'Смещение от конца смены, минут',exact:true});await offset.fill('');await offset.pressSequentially('-720');await offset.blur();assert.equal(await offset.inputValue(),'-720');
     await page.getByRole('button',{name:/Подключить синхронизацию/}).click();
     await page.getByRole('button',{name:'Создать аккаунт',exact:true}).click();
     const name='e2e-'+Date.now(),password='strong-test-pass-2026';
