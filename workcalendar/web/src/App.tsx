@@ -568,16 +568,6 @@ export default function App() {
         </nav>
         <div className="side-bottom">
           <button
-            className="install-side"
-            onClick={() => setModal({ type: "install" })}
-          >
-            <Smartphone size={20} />
-            <span>
-              Всегда под рукой<small>Установить на устройство</small>
-            </span>
-            <ArrowUpRight size={17} />
-          </button>
-          <button
             className="account-side"
             onClick={() => setModal({ type: "account" })}
           >
@@ -586,9 +576,7 @@ export default function App() {
             </div>
             <span>
               {store.account?.name || "Личный календарь"}
-              <small>
-                {store.account ? "Ваш аккаунт" : "Сохранён на устройстве"}
-              </small>
+              <small>Установка и синхронизация</small>
             </span>
             <Settings2 size={16} />
           </button>
@@ -1683,13 +1671,25 @@ export default function App() {
                   type="number"
                   min="-720"
                   max="720"
-                  defaultValue={d.settings.notifications.shiftEndDelayMinutes || 0}
+                  defaultValue={
+                    d.settings.notifications.shiftEndDelayMinutes || 0
+                  }
                   key={d.settings.notifications.shiftEndDelayMinutes || 0}
                   onBlur={(e: any) => {
                     const n = Number(e.target.value);
-                    if (e.target.value !== "" && Number.isInteger(n) && n >= -720 && n <= 720)
+                    if (
+                      e.target.value !== "" &&
+                      Number.isInteger(n) &&
+                      n >= -720 &&
+                      n <= 720
+                    )
                       setting("notifications", "shiftEndDelayMinutes", n);
-                    else { e.target.value = String(d.settings.notifications.shiftEndDelayMinutes || 0); notify("Укажите целое число от −720 до 720"); }
+                    else {
+                      e.target.value = String(
+                        d.settings.notifications.shiftEndDelayMinutes || 0,
+                      );
+                      notify("Укажите целое число от −720 до 720");
+                    }
                   }}
                   hint="−720 — за 12 часов до конца; 0 — в конце; 60 — через час"
                 />
@@ -1805,15 +1805,11 @@ export default function App() {
                 >
                   <Cloud size={20} />
                   <span>
-                    <b>
-                      {store.account
-                        ? "Аккаунт: " + store.account.name
-                        : "Подключить синхронизацию"}
-                    </b>
+                    <b>Личный календарь</b>
                     <small>
                       {store.account
                         ? store.status
-                        : "Один календарь на всех ваших устройствах"}
+                        : "Установка и синхронизация"}
                     </small>
                   </span>
                   <ChevronRight size={18} />
@@ -1907,17 +1903,6 @@ export default function App() {
                   Для другого устройства загрузите их отдельно.
                 </p>
               </section>
-              <button
-                className="setting-link install-card panel"
-                onClick={() => setModal({ type: "install" })}
-              >
-                <Smartphone size={24} />
-                <span>
-                  <b>Установить календарь</b>
-                  <small>Отдельная иконка · работа без интернета</small>
-                </span>
-                <ArrowUpRight size={18} />
-              </button>
             </div>
           </div>
         )}
@@ -2012,7 +1997,7 @@ export default function App() {
                 rules: "Правила выплат",
                 rule: "Правило выплаты",
                 absence: "Отсутствие",
-                account: "Личный аккаунт",
+                account: "Личный календарь",
                 fonts: "Шрифты календаря",
                 install: "Календарь на вашем устройстве",
                 import: "Восстановить календарь",
@@ -2899,47 +2884,61 @@ export default function App() {
               />
             </Form>
           )}
-          {modal.type === "account" &&
-            (store.account && !store.needsLogin ? (
-              <>
-                <div className="account-summary">
-                  <div className="avatar large">
-                    {store.account.name[0].toUpperCase()}
+          {modal.type === "account" && (
+            <>
+              <button
+                className="setting-link account-install"
+                onClick={() => setModal({ type: "install" })}
+              >
+                <Smartphone size={20} />
+                <span>
+                  <b>Установить на устройство</b>
+                  <small>Отдельная иконка · вход не требуется</small>
+                </span>
+                <ChevronRight size={18} />
+              </button>
+              {store.account && !store.needsLogin ? (
+                <>
+                  <div className="account-summary">
+                    <div className="avatar large">
+                      {store.account.name[0].toUpperCase()}
+                    </div>
+                    <h3>{store.account.name}</h3>
+                    <p>{store.status}</p>
                   </div>
-                  <h3>{store.account.name}</h3>
-                  <p>{store.status}</p>
-                </div>
-                <p className="muted">
-                  Данные этого аккаунта доступны только после входа. На других
-                  устройствах используйте тот же логин и пароль.
-                </p>
-                <button
-                  className="primary wide"
-                  onClick={async () => {
-                    await store.sync();
-                    notify("Синхронизация запущена");
+                  <p className="muted">
+                    Данные этого аккаунта доступны только после входа. На других
+                    устройствах используйте тот же логин и пароль.
+                  </p>
+                  <button
+                    className="primary wide"
+                    onClick={async () => {
+                      await store.sync();
+                      notify("Синхронизация запущена");
+                    }}
+                  >
+                    <RefreshCw size={17} />
+                    Синхронизировать
+                  </button>
+                  <button
+                    className="secondary wide"
+                    onClick={() => setModal({ type: "logout" })}
+                  >
+                    <LogOut size={17} />
+                    Выйти на этом устройстве
+                  </button>
+                </>
+              ) : (
+                <AccountForm
+                  onSubmit={async (name, password, register) => {
+                    await store.login(name, password, register);
+                    close();
+                    notify("Вы вошли в аккаунт");
                   }}
-                >
-                  <RefreshCw size={17} />
-                  Синхронизировать
-                </button>
-                <button
-                  className="secondary wide"
-                  onClick={() => setModal({ type: "logout" })}
-                >
-                  <LogOut size={17} />
-                  Выйти на этом устройстве
-                </button>
-              </>
-            ) : (
-              <AccountForm
-                onSubmit={async (name, password, register) => {
-                  await store.login(name, password, register);
-                  close();
-                  notify("Вы вошли в аккаунт");
-                }}
-              />
-            ))}
+                />
+              )}
+            </>
+          )}
           {modal.type === "logout" && (
             <>
               <p>
@@ -3399,7 +3398,10 @@ function ScheduleForm({
                 key={key}
                 type="button"
                 className={preset === key ? "active" : ""}
-                onClick={() => {setPreset(key);setSkip(key === "5x2");}}
+                onClick={() => {
+                  setPreset(key);
+                  setSkip(key === "5x2");
+                }}
               >
                 <b>{title}</b>
                 <small>{sub}</small>
