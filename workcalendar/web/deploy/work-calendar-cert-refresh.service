@@ -1,0 +1,9 @@
+[Unit]
+Description=Reload calendar TLS certificate in FirstGb HTTPS entry
+After=smartdns-entry.service
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/nginx -t -c /opt/smartdns-entry/nginx.conf
+ExecStart=/usr/sbin/nginx -s reload -c /opt/smartdns-entry/nginx.conf
+NoNewPrivileges=true
+ProtectHome=true

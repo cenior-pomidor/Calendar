@@ -1,0 +1,7 @@
+[Unit]
+Description=Watch calendar certificate renewal
+[Path]
+PathChanged=/var/lib/caddy/.local/share/caddy/certificates/acme-v02.api.letsencrypt.org-directory/cal.cenior-pomidor.site/cal.cenior-pomidor.site.crt
+Unit=work-calendar-cert-refresh.service
+[Install]
+WantedBy=multi-user.target

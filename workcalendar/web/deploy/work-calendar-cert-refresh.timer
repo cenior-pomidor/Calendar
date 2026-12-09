@@ -1,0 +1,8 @@
+[Unit]
+Description=Daily fallback for calendar TLS entry reload
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=20m
+Persistent=true
+[Install]
+WantedBy=timers.target
