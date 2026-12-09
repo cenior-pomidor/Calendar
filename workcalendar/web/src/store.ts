@@ -59,11 +59,18 @@ export function useCalendar() {
     [status, setStatus] = useState("На устройстве"),
     [conflict, setConflict] = useState<Row | null>(null),
     [online, setOnline] = useState(navigator.onLine),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [needsLogin, setNeedsLogin] = useState(false);
   const current = useRef<Envelope | null>(null),
     busy = useRef(false),
     persistQueue = useRef(Promise.resolve()),
-    conflictRef = useRef<Row | null>(null);
+    conflictRef = useRef<Row | null>(null),
+    loginRequired = useRef(false),
+    authEpoch = useRef(0);
+  function requireLogin(value: boolean) {
+    loginRequired.current = value;
+    setNeedsLogin(value);
+  }
   function persist(next: Envelope) {
     current.current = next;
     setSnapshot(next);
@@ -94,6 +101,10 @@ export function useCalendar() {
   }
   async function reconcile(remote: Row, account: Row) {
     const local = current.current!;
+    // A GET started before our last successful PUT can arrive afterwards.
+    // It must never roll back the acknowledged revision or saved data.
+    if (local.account?.id === account.id && remote.revision < local.revision)
+      return;
     if (
       remote.data &&
       local.dirty &&
@@ -133,12 +144,14 @@ export function useCalendar() {
     const local = current.current;
     if (
       !local?.account ||
+      loginRequired.current ||
       busy.current ||
       conflictRef.current ||
       !navigator.onLine
     )
       return;
     busy.current = true;
+    const epoch = authEpoch.current;
     try {
       if (local.dirty) {
         setStatus("Сохраняем на сервер…");
@@ -148,6 +161,7 @@ export function useCalendar() {
           "PUT",
           local.account.id,
         );
+        if (epoch !== authEpoch.current) return;
         const next = current.current!;
         if (next.account?.id === local.account.id)
           persist({
@@ -165,19 +179,25 @@ export function useCalendar() {
         channel.close();
       } else {
         const remote = await api("state", undefined, "GET", local.account.id);
+        if (epoch !== authEpoch.current) return;
         const next = current.current!;
         if (
           next.account?.id === local.account.id &&
-          remote.revision !== next.revision
+          remote.revision > next.revision
         )
           await reconcile(remote, local.account);
+        else if (remote.revision === next.revision && !next.dirty)
+          setStatus("Синхронизировано");
       }
     } catch (e: any) {
+      if (epoch !== authEpoch.current) return;
       if (e.status === 409) {
         stopConflict({ ...e.value, account: local.account });
         setStatus("Нужно выбрать версию");
-      } else if (e.status === 401) setStatus("Войдите снова для синхронизации");
-      else setStatus("Локально · сервер недоступен");
+      } else if (e.status === 401) {
+        requireLogin(true);
+        setStatus("Войдите снова для синхронизации");
+      } else setStatus("Локально · сервер недоступен");
     } finally {
       busy.current = false;
     }
@@ -200,7 +220,13 @@ export function useCalendar() {
         current.current = initial;
         setSnapshot(initial);
         try {
+          const epoch = authEpoch.current;
           const { user } = await api("me");
+          if (epoch !== authEpoch.current) return;
+          if (!user && current.current?.account) {
+            requireLogin(true);
+            setStatus("Войдите снова для синхронизации");
+          }
           if (user) {
             if (initial.account?.id === user.id)
               await reconcile(
@@ -274,11 +300,17 @@ export function useCalendar() {
     return () => channel.close();
   }, []);
   async function login(name: string, password: string, register: boolean) {
+    authEpoch.current++;
     const result = await api(register ? "register" : "login", {
       name,
       password,
     });
+    requireLogin(false);
     const local = current.current!;
+    if (result.data && local.account?.id === result.user.id) {
+      await reconcile(result, result.user);
+      return;
+    }
     if (result.data) {
       if (
         [
@@ -329,19 +361,25 @@ export function useCalendar() {
     setStatus(useLocal ? "Ожидает синхронизации" : "Синхронизировано");
   }
   async function logout() {
+    authEpoch.current++;
     if ("serviceWorker" in navigator) {
       const reg = await navigator.serviceWorker.getRegistration();
       const subscription = await reg?.pushManager?.getSubscription();
       if (subscription) {
-        await api(
-          "subscriptions",
-          { endpoint: subscription.endpoint },
-          "DELETE",
-        );
+        try {
+          await api(
+            "subscriptions",
+            { endpoint: subscription.endpoint },
+            "DELETE",
+          );
+        } catch (e: any) {
+          if (e.status !== 401) throw e;
+        }
         await subscription.unsubscribe();
       }
     }
     await api("logout", {});
+    requireLogin(false);
     persist({
       data: blank(),
       account: null,
@@ -352,6 +390,7 @@ export function useCalendar() {
     setStatus("На устройстве");
   }
   return {
+    needsLogin,
     data: snapshot?.data,
     account: snapshot?.account,
     dirty: snapshot?.dirty,

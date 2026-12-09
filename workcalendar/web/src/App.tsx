@@ -378,8 +378,12 @@ export default function App() {
     }
     const key = url.searchParams.get("payout");
     if (key) {
-      const item = payouts(data, month).find((p) => p.key === key);
+      const item = [-2, -1, 0, 1, 2]
+        .flatMap((offset) => payouts(data, monthAdd(month, offset)))
+        .find((p) => p.key === key);
       if (item) {
+        setSelected(item.date);
+        setMonth(item.date.slice(0, 7));
         setModal({ type: "payment", payout: item });
         history.replaceState({}, "", "/");
       }
@@ -603,7 +607,9 @@ export default function App() {
           <button
             className="sync-status"
             onClick={() =>
-              store.account ? store.sync() : setModal({ type: "account" })
+              store.account && !store.needsLogin
+                ? store.sync()
+                : setModal({ type: "account" })
             }
           >
             {store.online ? <Cloud size={15} /> : <CloudOff size={15} />}
@@ -2892,7 +2898,7 @@ export default function App() {
             </Form>
           )}
           {modal.type === "account" &&
-            (store.account ? (
+            (store.account && !store.needsLogin ? (
               <>
                 <div className="account-summary">
                   <div className="avatar large">

@@ -378,7 +378,6 @@ export async function createApp(options = {}) {
         const user = auth(req);
         if (path === "/api/me" && req.method === "GET")
           return send(res, 200, { user });
-        if (!user) throw error(401, "Войдите для синхронизации");
         if (path === "/api/logout" && req.method === "POST") {
           const token = (req.headers.cookie || "").match(
             /wc_session=([^;]+)/,
@@ -387,6 +386,7 @@ export async function createApp(options = {}) {
           cookie(res, "", 0);
           return send(res, 200, { ok: true });
         }
+        if (!user) throw error(401, "Войдите для синхронизации");
         if (
           path === "/api/state" &&
           req.headers["x-calendar-account"] &&

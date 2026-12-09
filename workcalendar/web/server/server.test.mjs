@@ -121,6 +121,7 @@ test("accounts isolate state, sessions expire on logout, CAS rejects stale write
       422,
     );
     await call("logout", {}, a.cookie);
+    assert.equal((await call("logout", {}, a.cookie)).status, 200);
     assert.equal((await call("state", null, a.cookie, "GET")).status, 401);
   } finally {
     await app.close();
