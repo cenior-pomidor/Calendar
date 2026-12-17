@@ -82,7 +82,7 @@ swipe_to_month() {
 swipe_to_month swipe-fast 0 1 950 1000 150 1000 300 || exit 1
 swipe_to_month swipe-slow 1 2 950 950 300 1150 900 || exit 1
 swipe_to_month swipe-back 2 1 150 1000 950 1000 550 || exit 1
-$UI tap "Сегодня"
+$UI tap-until "Сегодня" "$(month_title 0)" || exit 1
 $UI dump swipe-today 0 "$(month_title 0)" || exit 1
 
 YESTERDAY=$(date -d yesterday +%F)
@@ -134,8 +134,9 @@ VACATION=$(date -d '+20 days' +%F)
 $UI route "absence/new?type=VACATION&start=$VACATION"
 sleep 2
 $UI dump absence 1 || exit 1
-# The button is under a long form: allow more scrolling.
-$UI tap "Сохранить" 1 1 12
+# Scroll to the bottom of the form, past the holiday and pay details.
+$UI show "=Сохранить"
+$UI tap "Сохранить" 1 1 12 || exit 1
 sleep 2
 $UI route "day/$VACATION"
 $UI dump vacation-day 1 "Отпуск" || exit 1
