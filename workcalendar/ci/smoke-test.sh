@@ -384,9 +384,10 @@ if [ "$(adb shell date +%F | tr -d '\r')" = "$D1" ]; then
     echo "!! the app has set a system alarm clock"
     exit 1
   fi
-  # The next month's advance has a full period of shifts. Read the actual (possibly moved)
-  # payday from the calendar. Record it in the shade, then edit that same payment from its date.
-  NOMINAL=$(date -d "${D3:0:7}-01 +1 month +24 days" +%F)
+  # Test the advance in the first full month after the 14-day vacation. Otherwise
+  # holidays plus vacation can cover every shift, correctly suppressing the notification.
+  VACATION_END=$(date -d "$VACATION +13 days" +%F)
+  NOMINAL=$(date -d "${VACATION_END:0:7}-01 +1 month +24 days" +%F)
   $UI route "day/$NOMINAL"
   PAYDAY=$($UI advance-date "$NOMINAL") || exit 1
   adb shell input keyevent 3
