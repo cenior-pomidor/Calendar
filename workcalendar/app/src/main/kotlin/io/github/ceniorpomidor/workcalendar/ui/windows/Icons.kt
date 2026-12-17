@@ -130,7 +130,29 @@ private fun DrawScope.sprite(name: String, ink: Color) {
                 rect(8, y, 8, 3, black); rect(8, y, 7, 2, gold); rect(9, y, 5, 1, yellow)
             }
         }
-        "Alarm", "AlarmAdd", "AlarmOff", "Timer", "Snooze", "Schedule", "Pending", "History", "Restore" -> {
+        "Pending" -> {
+            // A time sheet with a green check. Keep its silhouette distinct from the alarm bells.
+            panel(1, 2, 12, 14, navy)
+            rect(3, 4, 8, 10, white)
+            panel(4, 0, 6, 4, gold)
+            rect(4, 6, 6, 1, blue)
+            rect(4, 8, 4, 1, gray)
+            rect(4, 10, 2, 1, gray)
+            tick(6, 9, black)
+            tick(6, 8, green)
+        }
+        "Timer", "Schedule", "History", "Restore" -> {
+            rect(4, 1, 8, 14, black)
+            rect(1, 4, 14, 8, black)
+            rect(3, 2, 10, 12, navy)
+            rect(2, 3, 12, 10, navy)
+            rect(5, 3, 6, 10, white)
+            rect(3, 5, 10, 6, white)
+            rect(4, 4, 8, 8, white)
+            rect(7, 4, 1, 5, black)
+            rect(8, 8, 4, 1, red)
+        }
+        "Alarm", "AlarmAdd", "AlarmOff", "Snooze" -> {
             rect(1, 1, 5, 3, red); rect(10, 1, 5, 3, red)
             rect(4, 2, 8, 13, black); rect(2, 4, 12, 9, black)
             rect(4, 3, 8, 10, silver); rect(3, 5, 10, 7, silver)

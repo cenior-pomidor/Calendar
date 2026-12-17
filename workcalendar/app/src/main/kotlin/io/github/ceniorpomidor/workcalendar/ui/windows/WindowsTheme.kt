@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontSynthesis
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -24,6 +25,7 @@ internal val LocalWindows = staticCompositionLocalOf<WindowsPalette?> { null }
 @Immutable
 internal class WindowsPalette(val dark: Boolean) {
     private fun tone(day: Long, night: Long) = Color(if (dark) night else day)
+    val press = WindowsPress(this)
     val face = tone(0xFFDCE0E3, 0xFF40464A)
     val light = tone(0xFFF9FBFC, 0xFF737C82)
     val edge = tone(0xFF91999F, 0xFF25292D)
@@ -55,13 +57,11 @@ internal val LightWindows = WindowsPalette(false)
 internal val DarkWindows = WindowsPalette(true)
 private val square = RoundedCornerShape(0.dp)
 internal val WindowsShapes = Shapes(square, square, square, square, square)
-internal val WindowsFont = FontFamily(
-    Font(R.font.windows_tahoma),
-    Font(R.font.windows_tahomabd, FontWeight.Bold),
-)
+internal val WindowsFont = FontFamily(Font(R.font.windows_pixeloid_mono))
 
 private fun face(size: Int, line: Int, bold: Boolean = false) = TextStyle(
     fontFamily = WindowsFont,
+    fontSynthesis = FontSynthesis.None,
     fontSize = size.sp,
     lineHeight = line.sp,
     fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,

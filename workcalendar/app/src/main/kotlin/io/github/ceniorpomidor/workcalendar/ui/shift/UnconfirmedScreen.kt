@@ -1,5 +1,7 @@
 package io.github.ceniorpomidor.workcalendar.ui.shift
 
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -35,6 +37,7 @@ import io.github.ceniorpomidor.workcalendar.ui.components.money
 import io.github.ceniorpomidor.workcalendar.ui.theme.AppIcons
 import io.github.ceniorpomidor.workcalendar.ui.windows.Button
 import io.github.ceniorpomidor.workcalendar.ui.windows.FilledTonalButton
+import io.github.ceniorpomidor.workcalendar.ui.windows.LocalWindows
 import io.github.ceniorpomidor.workcalendar.ui.windows.TextButton
 import io.github.ceniorpomidor.workcalendar.ui.windows.windowFrame
 import io.github.ceniorpomidor.workcalendar.ui.windows.windowShape
@@ -97,11 +100,16 @@ fun UnconfirmedScreen(container: AppContainer, onOpen: (Long) -> Unit, onBack: (
             items(shifts, key = { it.id }) { shift ->
                 val zone = calc?.zone ?: java.time.ZoneId.systemDefault()
                 val planned = shift.plannedPaidMinutes(zone)
+                val windows = LocalWindows.current
+                val source = remember { MutableInteractionSource() }
                 Card(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                     shape = windowShape(RoundedCornerShape(18.dp)),
                     onClick = { onOpen(shift.id) },
-                    modifier = Modifier.fillMaxWidth().windowFrame(),
+                    interactionSource = source,
+                    modifier = Modifier.fillMaxWidth().then(
+                        if (windows == null) Modifier else Modifier.indication(source, windows.press),
+                    ).windowFrame(),
                 ) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(Formats.dayTitle(shift.date).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleSmall)

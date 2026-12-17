@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
@@ -67,6 +66,7 @@ import io.github.ceniorpomidor.workcalendar.ui.windows.FilterChip
 import io.github.ceniorpomidor.workcalendar.ui.windows.Icon
 import io.github.ceniorpomidor.workcalendar.ui.windows.IconButton
 import io.github.ceniorpomidor.workcalendar.ui.windows.OutlinedButton
+import io.github.ceniorpomidor.workcalendar.ui.windows.SegmentedButton
 import io.github.ceniorpomidor.workcalendar.ui.windows.Switch
 import io.github.ceniorpomidor.workcalendar.ui.windows.TextButton
 import io.github.ceniorpomidor.workcalendar.ui.windows.windowShape

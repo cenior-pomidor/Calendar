@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -23,6 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.ceniorpomidor.workcalendar.AppContainer
@@ -321,10 +324,7 @@ fun PayoutRuleEditScreen(container: AppContainer, ruleId: Long?, onBack: () -> U
                         PayoutAmountMode.FIXED to "Фиксированная сумма",
                         PayoutAmountMode.FORMULA to "Своя формула",
                     ).forEach { (mode, label) ->
-                        Row(Modifier.fillMaxWidth().clickable { set { it.copy(amountMode = mode) } }, verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(selected = r.amountMode == mode, onClick = { set { it.copy(amountMode = mode) } })
-                            Text(label, style = MaterialTheme.typography.bodyMedium)
-                        }
+                        PaymentChoice(label, r.amountMode == mode) { set { it.copy(amountMode = mode) } }
                     }
                 }
                 when (r.amountMode) {
@@ -389,10 +389,7 @@ fun AbsenceRulesScreen(container: AppContainer, settings: AppSettings, onBack: (
                     VacationPayMethod.AVERAGE_EARNINGS to "По среднему заработку (ст. 139 ТК РФ): заработок за 12 мес. / 29,3 × дни отпуска",
                     VacationPayMethod.NONE to "Не рассчитывать — вводить сумму вручную",
                 ).forEach { (method, label) ->
-                    Row(Modifier.fillMaxWidth().clickable { update { it.copy(absence = it.absence.copy(vacationMethod = method)) } }, verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(selected = rules.vacationMethod == method, onClick = { update { it.copy(absence = it.absence.copy(vacationMethod = method)) } })
-                        Text(label, style = MaterialTheme.typography.bodyMedium)
-                    }
+                    PaymentChoice(label, rules.vacationMethod == method) { update { it.copy(absence = it.absence.copy(vacationMethod = method)) } }
                 }
                 SwitchRow("Праздники не входят в дни отпуска", "ст. 120 ТК РФ", rules.excludeHolidaysFromVacation) { v ->
                     update { it.copy(absence = it.absence.copy(excludeHolidaysFromVacation = v)) }
@@ -406,10 +403,7 @@ fun AbsenceRulesScreen(container: AppContainer, settings: AppSettings, onBack: (
                     SickPayMethod.BENEFIT_255FZ to "По формуле: среднедневной заработок × процент по стажу × дни болезни (255-ФЗ)",
                     SickPayMethod.NONE to "Не рассчитывать — вводить сумму вручную",
                 ).forEach { (method, label) ->
-                    Row(Modifier.fillMaxWidth().clickable { update { it.copy(absence = it.absence.copy(sickMethod = method)) } }, verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(selected = rules.sickMethod == method, onClick = { update { it.copy(absence = it.absence.copy(sickMethod = method)) } })
-                        Text(label, style = MaterialTheme.typography.bodyMedium)
-                    }
+                    PaymentChoice(label, rules.sickMethod == method) { update { it.copy(absence = it.absence.copy(sickMethod = method)) } }
                 }
                 Text(
                     "Среднедневной заработок = заработок за 2 предыдущих года / 730 (с учётом предельной базы и минимума от МРОТ). Процент: стаж до 5 лет — 60%, 5–8 лет — 80%, от 8 лет — 100%.",
@@ -480,5 +474,17 @@ fun AbsenceRulesScreen(container: AppContainer, settings: AppSettings, onBack: (
                 }
             },
         )
+    }
+}
+
+@Composable
+private fun PaymentChoice(label: String, selected: Boolean, onSelect: () -> Unit) {
+    // One target and one press animation for the whole row, including the radio indicator.
+    Row(
+        Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton, onClick = onSelect),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected, onClick = null, modifier = Modifier.size(48.dp))
+        Text(label, style = MaterialTheme.typography.bodyMedium)
     }
 }

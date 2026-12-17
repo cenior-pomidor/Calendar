@@ -2,6 +2,7 @@ package io.github.ceniorpomidor.workcalendar.ui.theme
 
 import android.app.Activity
 import android.os.Build
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -232,7 +233,9 @@ fun WorkCalendarTheme(
             colorScheme = colors,
             typography = if (windows == null) MaterialTheme.typography else WindowsTypography,
             shapes = if (windows == null) MaterialTheme.shapes else WindowsShapes,
-            content = content,
-        )
+        ) {
+            // MaterialTheme provides its own ripple, so install the desktop effect inside it.
+            CompositionLocalProvider(LocalIndication provides (windows?.press ?: LocalIndication.current), content = content)
+        }
     }
 }
