@@ -18,16 +18,22 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.ceniorpomidor.workcalendar.data.repo.importedFontFile
 import io.github.ceniorpomidor.workcalendar.domain.model.CalendarFont
 import io.github.ceniorpomidor.workcalendar.domain.model.CalendarSettings
-import androidx.compose.ui.platform.LocalContext
-import io.github.ceniorpomidor.workcalendar.data.repo.importedFontFile
 import io.github.ceniorpomidor.workcalendar.domain.util.Formats
 import io.github.ceniorpomidor.workcalendar.ui.theme.calendarFontFamily
+import io.github.ceniorpomidor.workcalendar.ui.windows.LocalWindows
+import io.github.ceniorpomidor.workcalendar.ui.windows.WindowsFont
+import io.github.ceniorpomidor.workcalendar.ui.windows.WindowsPalette
+import io.github.ceniorpomidor.workcalendar.ui.windows.bevel
+import io.github.ceniorpomidor.workcalendar.ui.windows.desktop
+import io.github.ceniorpomidor.workcalendar.ui.windows.floatingWindow
 import java.time.DayOfWeek
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -43,13 +49,15 @@ internal data class CalendarStyle(
     val ink: Color,
     val accent: Color,
     val titleStyle: TextStyle,
+    val windows: WindowsPalette? = null,
 ) {
+    val markerFont get() = if (windows == null) null else WindowsFont
     val dark get() = paper.luminance() < 0.4f
     val rule get() = ink.copy(alpha = 0.13f)
     val secondaryInk get() = lerp(ink, paper, 0.18f)
     val holiday get() = if (dark) Color(0xFFFFC8BC) else Color(0xFF853C36)
     val onAccent get() = if (dark) Color(0xFF15191D) else Color.White
-    val weekdayStyle get() = titleStyle.copy(fontSize = if (!custom) 11.sp else 14.sp)
+    val weekdayStyle get() = titleStyle.copy(fontSize = if (windows != null) 13.sp else if (!custom) 11.sp else 14.sp)
 
     fun dateStyle(small: Boolean) = titleStyle.copy(
         fontSize = if (small) 12.sp else if (!custom) 16.sp else 22.sp,
@@ -67,6 +75,10 @@ internal data class CalendarStyle(
 
 @Composable
 internal fun calendarStyle(settings: CalendarSettings): CalendarStyle {
+    LocalWindows.current?.let { w ->
+        val title = MaterialTheme.typography.titleLarge.copy(lineHeight = androidx.compose.ui.unit.TextUnit.Unspecified)
+        return CalendarStyle(false, false, w.desktop, w.glass, w.well, w.text, w.link, title, w)
+    }
     val context = LocalContext.current
     val imported = settings.importedFonts.firstOrNull {
         it.id == settings.customFontId && importedFontFile(context, it.id)?.isFile == true
@@ -83,9 +95,13 @@ internal fun calendarStyle(settings: CalendarSettings): CalendarStyle {
 }
 
 internal fun Modifier.calendarBackdrop(style: CalendarStyle): Modifier =
-    background(Brush.verticalGradient(listOf(style.background, style.backgroundEnd)))
+    if (style.windows != null) desktop(style.windows) else background(Brush.verticalGradient(listOf(style.background, style.backgroundEnd)))
 
 internal fun Modifier.calendarSheet(style: CalendarStyle, textured: Boolean = false): Modifier {
+    style.windows?.let { w ->
+        return if (textured) background(w.well).bevel(w, inset = true).padding(2.dp)
+        else floatingWindow().background(w.face).bevel(w).padding(2.dp)
+    }
     val shape = RoundedCornerShape(12.dp)
     return clip(shape).background(style.paper).border(1.dp, style.rule, shape)
 }
@@ -98,14 +114,24 @@ internal fun CalendarDate(
     holiday: Boolean,
     small: Boolean,
     modifier: Modifier = Modifier,
+    selected: Boolean = false,
 ) {
     val type = style.dateStyle(small)
     Box(modifier, contentAlignment = Alignment.Center) {
-        val badge = if (today) Modifier.background(style.accent, CircleShape).padding(horizontal = 4.dp) else Modifier
+        val w = style.windows
+        val badge = if (w != null) {
+            when {
+                selected -> Modifier.background(w.selection).padding(horizontal = 5.dp)
+                today -> Modifier.border(1.dp, w.link).padding(horizontal = 4.dp)
+                else -> Modifier
+            }
+        } else if (today) Modifier.background(style.accent, CircleShape).padding(horizontal = 4.dp) else Modifier
         BasicText(
             number.toString(),
             modifier = badge,
             style = type.copy(color = when {
+                w != null && selected -> Color.White
+                w != null && today -> w.link
                 today -> style.onAccent
                 holiday -> style.holiday
                 else -> style.ink

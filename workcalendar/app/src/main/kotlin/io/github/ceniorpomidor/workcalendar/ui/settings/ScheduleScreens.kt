@@ -8,21 +8,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -69,6 +59,17 @@ import io.github.ceniorpomidor.workcalendar.ui.components.TimeField
 import io.github.ceniorpomidor.workcalendar.ui.components.ValueRow
 import io.github.ceniorpomidor.workcalendar.ui.components.launchSafely
 import io.github.ceniorpomidor.workcalendar.ui.theme.AppIcons
+import io.github.ceniorpomidor.workcalendar.ui.windows.AlertDialog
+import io.github.ceniorpomidor.workcalendar.ui.windows.AssistChip
+import io.github.ceniorpomidor.workcalendar.ui.windows.Button
+import io.github.ceniorpomidor.workcalendar.ui.windows.ExtendedFloatingActionButton
+import io.github.ceniorpomidor.workcalendar.ui.windows.FilterChip
+import io.github.ceniorpomidor.workcalendar.ui.windows.Icon
+import io.github.ceniorpomidor.workcalendar.ui.windows.IconButton
+import io.github.ceniorpomidor.workcalendar.ui.windows.OutlinedButton
+import io.github.ceniorpomidor.workcalendar.ui.windows.Switch
+import io.github.ceniorpomidor.workcalendar.ui.windows.TextButton
+import io.github.ceniorpomidor.workcalendar.ui.windows.windowShape
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -304,8 +305,8 @@ fun TemplateEditScreen(container: AppContainer, templateId: Long?, onBack: () ->
             SectionCard {
                 TextInput("Название шаблона", name, { name = it })
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    SegmentedButton(selected = weekly, onClick = { weekly = true }, shape = SegmentedButtonDefaults.itemShape(0, 2)) { Text("По дням недели") }
-                    SegmentedButton(selected = !weekly, onClick = { weekly = false }, shape = SegmentedButtonDefaults.itemShape(1, 2)) { Text("Цикл (2/2, 3/3…)") }
+                    SegmentedButton(selected = weekly, onClick = { weekly = true }, shape = windowShape(SegmentedButtonDefaults.itemShape(0, 2))) { Text("По дням недели") }
+                    SegmentedButton(selected = !weekly, onClick = { weekly = false }, shape = windowShape(SegmentedButtonDefaults.itemShape(1, 2))) { Text("Цикл (2/2, 3/3…)") }
                 }
                 SwitchRow("Не ставить смены в праздники", "Праздничные и перенесённые выходные дни", skipHolidays) { skipHolidays = it }
             }

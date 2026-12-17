@@ -20,20 +20,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -50,6 +45,16 @@ import io.github.ceniorpomidor.workcalendar.domain.model.Money
 import io.github.ceniorpomidor.workcalendar.domain.util.Formats
 import io.github.ceniorpomidor.workcalendar.ui.theme.AppIcons
 import io.github.ceniorpomidor.workcalendar.ui.theme.AppTheme
+import io.github.ceniorpomidor.workcalendar.ui.windows.AlertDialog
+import io.github.ceniorpomidor.workcalendar.ui.windows.Icon
+import io.github.ceniorpomidor.workcalendar.ui.windows.IconButton
+import io.github.ceniorpomidor.workcalendar.ui.windows.LocalWindows
+import io.github.ceniorpomidor.workcalendar.ui.windows.Switch
+import io.github.ceniorpomidor.workcalendar.ui.windows.TextButton
+import io.github.ceniorpomidor.workcalendar.ui.windows.WindowHeader
+import io.github.ceniorpomidor.workcalendar.ui.windows.desktop
+import io.github.ceniorpomidor.workcalendar.ui.windows.windowFrame
+import io.github.ceniorpomidor.workcalendar.ui.windows.windowShape
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -94,13 +99,17 @@ fun SubScreen(
     actions: @Composable RowScope.() -> Unit = {},
     floatingActionButton: @Composable () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
+    windowIcon: ImageVector = AppIcons.Settings,
     content: @Composable (PaddingValues) -> Unit,
 ) {
+    val w = LocalWindows.current
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection).desktop(w),
+        containerColor = if (w == null) MaterialTheme.colorScheme.background else Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
-            TopAppBar(
+            if (w != null) WindowHeader(title, onBack, windowIcon, actions) else TopAppBar(
                 title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     if (onBack != null) {
@@ -143,11 +152,11 @@ fun SectionCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Card(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().windowFrame(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        shape = RoundedCornerShape(20.dp),
+        shape = windowShape(RoundedCornerShape(20.dp)),
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(if (LocalWindows.current != null) 12.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (title != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (icon != null) {
@@ -157,6 +166,7 @@ fun SectionCard(
                     Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                     action?.invoke()
                 }
+                if (LocalWindows.current != null) ThinDivider()
             }
             content()
         }
@@ -187,12 +197,13 @@ fun SettingRow(
     onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
+    val windows = LocalWindows.current != null
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip16()
+            .then(if (windows) Modifier else Modifier.clip16())
             .let { if (onClick != null) it.clickable(onClick = onClick) else it }
-            .padding(horizontal = 8.dp, vertical = 12.dp),
+            .padding(horizontal = 8.dp, vertical = if (windows) 8.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
@@ -236,7 +247,7 @@ fun Banner(text: String, kind: BannerKind = BannerKind.INFO, modifier: Modifier 
         BannerKind.ERROR -> Triple(MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer, AppIcons.Warning)
         BannerKind.SUCCESS -> Triple(status.confirmed, status.onConfirmed, AppIcons.TaskAlt)
     }
-    Surface(color = container, contentColor = content, shape = RoundedCornerShape(16.dp), modifier = modifier.fillMaxWidth()) {
+    Surface(color = container, contentColor = content, shape = windowShape(RoundedCornerShape(16.dp)), modifier = modifier.fillMaxWidth().windowFrame(inset = true)) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(12.dp))
@@ -299,13 +310,20 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
 
 @Composable
 fun ThinDivider() {
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+    val w = LocalWindows.current
+    if (w == null) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+    else {
+        Column {
+            HorizontalDivider(color = w.edge)
+            HorizontalDivider(color = w.light)
+        }
+    }
 }
 
 /** Small colored label. */
 @Composable
 fun Tag(text: String, container: Color, content: Color, modifier: Modifier = Modifier, icon: ImageVector? = null) {
-    Surface(color = container, contentColor = content, shape = RoundedCornerShape(8.dp), modifier = modifier) {
+    Surface(color = container, contentColor = content, shape = windowShape(RoundedCornerShape(8.dp)), modifier = modifier.windowFrame(inset = true)) {
         Row(Modifier.padding(horizontal = 8.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
             if (icon != null) {
                 Icon(icon, contentDescription = null, modifier = Modifier.size(14.dp))

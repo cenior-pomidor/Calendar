@@ -4,15 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,6 +45,13 @@ import io.github.ceniorpomidor.workcalendar.ui.components.ValueRow
 import io.github.ceniorpomidor.workcalendar.ui.components.launchSafely
 import io.github.ceniorpomidor.workcalendar.ui.components.money
 import io.github.ceniorpomidor.workcalendar.ui.theme.AppIcons
+import io.github.ceniorpomidor.workcalendar.ui.windows.AlertDialog
+import io.github.ceniorpomidor.workcalendar.ui.windows.Button
+import io.github.ceniorpomidor.workcalendar.ui.windows.FilterChip
+import io.github.ceniorpomidor.workcalendar.ui.windows.Icon
+import io.github.ceniorpomidor.workcalendar.ui.windows.IconButton
+import io.github.ceniorpomidor.workcalendar.ui.windows.OutlinedButton
+import io.github.ceniorpomidor.workcalendar.ui.windows.TextButton
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 

@@ -6,15 +6,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberDateRangePickerState
@@ -34,6 +30,12 @@ import androidx.compose.ui.unit.dp
 import io.github.ceniorpomidor.workcalendar.domain.time.TimeMath
 import io.github.ceniorpomidor.workcalendar.domain.util.Formats
 import io.github.ceniorpomidor.workcalendar.ui.theme.AppIcons
+import io.github.ceniorpomidor.workcalendar.ui.windows.AlertDialog
+import io.github.ceniorpomidor.workcalendar.ui.windows.Icon
+import io.github.ceniorpomidor.workcalendar.ui.windows.IconButton
+import io.github.ceniorpomidor.workcalendar.ui.windows.LocalWindows
+import io.github.ceniorpomidor.workcalendar.ui.windows.TextButton
+import io.github.ceniorpomidor.workcalendar.ui.windows.fieldColors
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -58,6 +60,7 @@ private fun PickerField(
     val pressed by interaction.collectIsPressedAsState()
     LaunchedEffect(pressed) { if (pressed && enabled) onClick() }
     OutlinedTextField(
+        colors = fieldColors(),
         value = value,
         onValueChange = {},
         readOnly = true,
@@ -160,6 +163,7 @@ fun TimePickerDialogCompat(minuteOfDay: Int, onDismiss: () -> Unit, onPicked: (I
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = { onPicked(state.hour * 60 + state.minute) }) { Text("Готово") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена") } },
+        title = if (LocalWindows.current != null) ({ Text("Время") }) else null,
         text = { TimePicker(state = state) },
     )
 }
@@ -178,6 +182,7 @@ fun NumberField(
     enabled: Boolean = true,
 ) {
     OutlinedTextField(
+        colors = fieldColors(),
         value = value,
         onValueChange = { text -> onChange(text.filter { it.isDigit() || it == ',' || it == '.' || it == ' ' || (it == '-' && !decimal) }) },
         label = { Text(label) },
@@ -204,6 +209,7 @@ fun StepperField(label: String, value: Int, onChange: (Int) -> Unit, range: IntR
     }
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         OutlinedTextField(
+            colors = fieldColors(),
             value = if (focused) draft else value.toString(),
             onValueChange = { input ->
                 val text = input.replace('−', '-')
@@ -244,6 +250,7 @@ fun TextInput(
     isError: Boolean = false,
 ) {
     OutlinedTextField(
+        colors = fieldColors(),
         value = value,
         onValueChange = onChange,
         label = { Text(label) },

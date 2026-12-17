@@ -13,6 +13,7 @@ enum class ThemeMode {
     SYSTEM,
     LIGHT,
     DARK,
+    WINDOWS,
 }
 
 /** Color palette of the app when the wallpaper colors (Material You) are not used. */
@@ -85,6 +86,8 @@ data class AppearanceSettings(
     val pureBlack: Boolean = false,
     val navItems: List<NavItem> = NavItem.DEFAULT,
     val navLabels: NavLabels = NavLabels.ALWAYS,
+    /** Independent of system night mode and the ordinary OLED and palette settings. */
+    val windowsDark: Boolean = false,
 )
 
 @Serializable

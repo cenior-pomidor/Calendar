@@ -11,10 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -26,6 +23,11 @@ import io.github.ceniorpomidor.workcalendar.domain.alarm.AlarmTexts
 import io.github.ceniorpomidor.workcalendar.domain.model.AlarmRepeat
 import io.github.ceniorpomidor.workcalendar.domain.util.Formats
 import io.github.ceniorpomidor.workcalendar.ui.theme.AppIcons
+import io.github.ceniorpomidor.workcalendar.ui.windows.AssistChip
+import io.github.ceniorpomidor.workcalendar.ui.windows.Icon
+import io.github.ceniorpomidor.workcalendar.ui.windows.Switch
+import io.github.ceniorpomidor.workcalendar.ui.windows.windowFrame
+import io.github.ceniorpomidor.workcalendar.ui.windows.windowShape
 import java.time.LocalDate
 
 /** Alarms of the selected day and what can be done with them in the day panel. */
@@ -47,7 +49,7 @@ fun DayAlarms(date: LocalDate, ui: DayAlarmsUi) {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(windowShape(RoundedCornerShape(14.dp))).windowFrame()
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                     .clickable { ui.onEdit(ring.alarm.id) }
                     .padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),

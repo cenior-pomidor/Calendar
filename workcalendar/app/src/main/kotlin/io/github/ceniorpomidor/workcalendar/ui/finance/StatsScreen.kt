@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,6 +43,7 @@ import io.github.ceniorpomidor.workcalendar.ui.components.ThinDivider
 import io.github.ceniorpomidor.workcalendar.ui.components.ValueRow
 import io.github.ceniorpomidor.workcalendar.ui.components.money
 import io.github.ceniorpomidor.workcalendar.ui.theme.AppIcons
+import io.github.ceniorpomidor.workcalendar.ui.windows.FilterChip
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import java.time.YearMonth
@@ -68,7 +68,7 @@ fun StatsScreen(container: AppContainer, onBack: (() -> Unit)?) {
         }
     }.collectAsStateWithLifecycle(initialValue = emptyList())
 
-    SubScreen(title = "Статистика", onBack = onBack) { padding ->
+    SubScreen(windowIcon = AppIcons.BarChart, title = "Статистика", onBack = onBack) { padding ->
         ScrollColumn(padding) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(3, 6, 12).forEach { n ->

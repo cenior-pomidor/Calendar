@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -32,6 +31,8 @@ import io.github.ceniorpomidor.workcalendar.ui.components.SectionTitle
 import io.github.ceniorpomidor.workcalendar.ui.components.SubScreen
 import io.github.ceniorpomidor.workcalendar.ui.components.ThinDivider
 import io.github.ceniorpomidor.workcalendar.ui.theme.AppIcons
+import io.github.ceniorpomidor.workcalendar.ui.windows.Icon
+import io.github.ceniorpomidor.workcalendar.ui.windows.fieldColors
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 
@@ -124,10 +125,11 @@ fun SearchScreen(
         }
         results = groups
     }
-    SubScreen(title = "Поиск", onBack = onBack) { padding ->
+    SubScreen(windowIcon = AppIcons.Search, title = "Поиск", onBack = onBack) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp)) {
             item {
                 OutlinedTextField(
+                    colors = fieldColors(),
                     value = query,
                     onValueChange = { query = it },
                     label = { Text("Заметка, название, сумма или дата (дд.мм.гггг)") },

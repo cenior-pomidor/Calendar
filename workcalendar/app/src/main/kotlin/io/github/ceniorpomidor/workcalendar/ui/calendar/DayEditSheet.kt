@@ -16,13 +16,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -49,6 +45,12 @@ import io.github.ceniorpomidor.workcalendar.ui.components.ConfirmDialog
 import io.github.ceniorpomidor.workcalendar.ui.components.DatePickerDialogCompat
 import io.github.ceniorpomidor.workcalendar.ui.components.TextInput
 import io.github.ceniorpomidor.workcalendar.ui.theme.AppIcons
+import io.github.ceniorpomidor.workcalendar.ui.windows.AlertDialog
+import io.github.ceniorpomidor.workcalendar.ui.windows.Checkbox
+import io.github.ceniorpomidor.workcalendar.ui.windows.Icon
+import io.github.ceniorpomidor.workcalendar.ui.windows.LocalWindows
+import io.github.ceniorpomidor.workcalendar.ui.windows.TextButton
+import io.github.ceniorpomidor.workcalendar.ui.windows.TitleStrip
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -137,7 +139,9 @@ private fun EditSheet(
     }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 12.dp)) {
-            Text(
+            if (LocalWindows.current != null) {
+                TitleStrip(onBack = onDismiss) { Text("Изменить · ${Formats.dayTitle(date)}") }
+            } else Text(
                 "Изменить · ${Formats.dayTitle(date)}",
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),

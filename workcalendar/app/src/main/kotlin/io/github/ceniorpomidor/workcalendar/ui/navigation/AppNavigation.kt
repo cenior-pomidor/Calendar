@@ -6,16 +6,12 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -29,14 +25,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.createGraph
 import androidx.navigation.navArgument
 import io.github.ceniorpomidor.workcalendar.AppContainer
 import io.github.ceniorpomidor.workcalendar.domain.model.AbsenceType
@@ -73,10 +70,16 @@ import io.github.ceniorpomidor.workcalendar.ui.settings.SettingsScreen
 import io.github.ceniorpomidor.workcalendar.ui.settings.TemplateEditScreen
 import io.github.ceniorpomidor.workcalendar.ui.settings.TemplatesScreen
 import io.github.ceniorpomidor.workcalendar.ui.settings.UpdateScreen
+import io.github.ceniorpomidor.workcalendar.ui.settings.WindowsModeScreen
 import io.github.ceniorpomidor.workcalendar.ui.shift.ConfirmShiftScreen
 import io.github.ceniorpomidor.workcalendar.ui.shift.ShiftEditScreen
 import io.github.ceniorpomidor.workcalendar.ui.shift.UnconfirmedScreen
 import io.github.ceniorpomidor.workcalendar.ui.theme.WorkCalendarTheme
+import io.github.ceniorpomidor.workcalendar.ui.windows.AlertDialog
+import io.github.ceniorpomidor.workcalendar.ui.windows.Icon
+import io.github.ceniorpomidor.workcalendar.ui.windows.LocalWindows
+import io.github.ceniorpomidor.workcalendar.ui.windows.Taskbar
+import io.github.ceniorpomidor.workcalendar.ui.windows.TextButton
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -96,13 +99,14 @@ private fun String?.toDateOrNull(): LocalDate? = this?.takeIf { it.isNotBlank() 
 
 @Composable
 fun WorkCalendarRoot(container: AppContainer, pendingRoute: String?, onRouteHandled: () -> Unit) {
+    val nav = rememberNavController()
     val settingsState = container.settings.settings.collectAsStateWithLifecycle(initialValue = null)
     val current = settingsState.value ?: AppSettings()
     WorkCalendarTheme(themeMode = current.theme, dynamicColor = current.dynamicColor, appearance = current.appearance) {
         val snackbar = remember { SnackbarHostState() }
         CompositionLocalProvider(LocalSnackbar provides snackbar, LocalCurrency provides current.currency) {
             if (settingsState.value != null) {
-                AppNavHost(container, settingsState, pendingRoute, onRouteHandled)
+                AppNavHost(nav, container, settingsState, pendingRoute, onRouteHandled)
             } else {
                 Box(Modifier.fillMaxSize())
             }
@@ -120,8 +124,7 @@ private fun fromArgument() = navArgument("from") {
 }
 
 @Composable
-private fun AppNavHost(container: AppContainer, settingsState: State<AppSettings?>, pendingRoute: String?, onRouteHandled: () -> Unit) {
-    val nav = rememberNavController()
+private fun AppNavHost(nav: NavHostController, container: AppContainer, settingsState: State<AppSettings?>, pendingRoute: String?, onRouteHandled: () -> Unit) {
     // Settings are read inside destinations through the state object: capturing the value in the
     // graph builder would rebuild the graph (and reset navigation) on every settings change.
     val startDestination = remember { if (settingsState.value?.onboardingDone == true) CALENDAR_ROUTE else "onboarding" }
@@ -175,9 +178,10 @@ private fun AppNavHost(container: AppContainer, settingsState: State<AppSettings
     }
 
     Column(Modifier.fillMaxSize()) {
-        // The bottom bar handles the navigation bar inset itself.
-        Box(Modifier.weight(1f).then(if (showBottomBar) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier)) {
-            NavHost(navController = nav, startDestination = startDestination) {
+        // A new theme invalidates all static composition locals, including the implicit
+        // NavHost graph builder. Keep the graph identity stable across those updates.
+        val graph = remember(nav, container, settingsState) {
+            nav.createGraph(startDestination = startDestination) {
                 composable("onboarding") {
                     OnboardingScreen(container, onDone = {
                         nav.navigate("calendar?date=") { popUpTo(nav.graph.id) { inclusive = true } }
@@ -395,7 +399,15 @@ private fun AppNavHost(container: AppContainer, settingsState: State<AppSettings
                 }
                 composable("settings/absence") { AbsenceRulesScreen(container, settingsState.value ?: AppSettings(), onBack = { nav.popBackStack() }) }
                 composable("settings/notifications") { NotificationSettingsScreen(container, settingsState.value ?: AppSettings(), onBack = { nav.popBackStack() }) }
-                composable("settings/display") { AppearanceScreen(container, settingsState.value ?: AppSettings(), onBack = { nav.popBackStack() }) }
+                composable("settings/display") {
+                    AppearanceScreen(
+                        container, settingsState.value ?: AppSettings(), onBack = { nav.popBackStack() },
+                        onWindowsMode = { nav.navigate("settings/display/windows") },
+                    )
+                }
+                composable("settings/display/windows") {
+                    WindowsModeScreen(container, settingsState.value ?: AppSettings()) { nav.popBackStack() }
+                }
                 composable("alarm") {
                     AlarmScreen(
                         container,
@@ -449,8 +461,14 @@ private fun AppNavHost(container: AppContainer, settingsState: State<AppSettings
                 }
             }
         }
+        // The bottom bar handles the navigation bar inset itself.
+        Box(Modifier.weight(1f).then(if (showBottomBar) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier)) {
+            NavHost(navController = nav, graph = graph)
+        }
         if (showBottomBar) {
-            NavigationBar {
+            if (LocalWindows.current != null) {
+                Taskbar(navItems, currentRoute, navLabels, unconfirmed) { navigateTopLevel(nav, it) }
+            } else NavigationBar {
                 for (item in navItems) {
                     val info = item.info
                     val selected = currentRoute == info.route

@@ -3,16 +3,11 @@ package io.github.ceniorpomidor.workcalendar.ui.shift
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,6 +45,12 @@ import io.github.ceniorpomidor.workcalendar.ui.components.launchSafely
 import io.github.ceniorpomidor.workcalendar.ui.components.money
 import io.github.ceniorpomidor.workcalendar.ui.components.toDecimalOrNull
 import io.github.ceniorpomidor.workcalendar.ui.theme.AppIcons
+import io.github.ceniorpomidor.workcalendar.ui.windows.Button
+import io.github.ceniorpomidor.workcalendar.ui.windows.Icon
+import io.github.ceniorpomidor.workcalendar.ui.windows.IconButton
+import io.github.ceniorpomidor.workcalendar.ui.windows.OutlinedButton
+import io.github.ceniorpomidor.workcalendar.ui.windows.TextButton
+import io.github.ceniorpomidor.workcalendar.ui.windows.windowShape
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
@@ -207,10 +208,10 @@ fun ShiftEditScreen(container: AppContainer, shiftId: Long?, date: LocalDate, ex
             }
             SectionCard(title = "Тип и оплата", icon = AppIcons.Payments) {
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    SegmentedButton(selected = !isExtra, onClick = { isExtra = false }, shape = SegmentedButtonDefaults.itemShape(0, 2), enabled = !locked) {
+                    SegmentedButton(selected = !isExtra, onClick = { isExtra = false }, shape = windowShape(SegmentedButtonDefaults.itemShape(0, 2)), enabled = !locked) {
                         Text("По графику")
                     }
-                    SegmentedButton(selected = isExtra, onClick = { isExtra = true }, shape = SegmentedButtonDefaults.itemShape(1, 2), enabled = !locked) {
+                    SegmentedButton(selected = isExtra, onClick = { isExtra = true }, shape = windowShape(SegmentedButtonDefaults.itemShape(1, 2)), enabled = !locked) {
                         Text("Дополнительная")
                     }
                 }

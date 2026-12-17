@@ -11,14 +11,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,6 +39,12 @@ import io.github.ceniorpomidor.workcalendar.ui.components.SubScreen
 import io.github.ceniorpomidor.workcalendar.ui.components.SwitchRow
 import io.github.ceniorpomidor.workcalendar.ui.components.launchSafely
 import io.github.ceniorpomidor.workcalendar.ui.theme.AppIcons
+import io.github.ceniorpomidor.workcalendar.ui.windows.AlertDialog
+import io.github.ceniorpomidor.workcalendar.ui.windows.Button
+import io.github.ceniorpomidor.workcalendar.ui.windows.Icon
+import io.github.ceniorpomidor.workcalendar.ui.windows.OutlinedButton
+import io.github.ceniorpomidor.workcalendar.ui.windows.TextButton
+import io.github.ceniorpomidor.workcalendar.ui.windows.fieldColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -115,6 +116,7 @@ fun FinanceLockGate(container: AppContainer, settings: AppSettings, content: @Co
             Icon(AppIcons.Lock, contentDescription = null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
             Text("Раздел защищён", style = MaterialTheme.typography.titleLarge)
             OutlinedTextField(
+                colors = fieldColors(),
                 value = pin,
                 onValueChange = {
                     pin = it.filter { c -> c.isDigit() }.take(8)
@@ -202,6 +204,7 @@ fun SecurityScreenContent(container: AppContainer, settings: AppSettings, onBack
             title = { Text("Отключить защиту") },
             text = {
                 OutlinedTextField(
+                    colors = fieldColors(),
                     value = pin,
                     onValueChange = { pin = it.filter { c -> c.isDigit() }.take(8) },
                     label = { Text("Текущий PIN-код") },
@@ -243,6 +246,7 @@ private fun PinSetupDialog(onDismiss: () -> Unit, onSet: (String) -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
+                    colors = fieldColors(),
                     value = pin,
                     onValueChange = { pin = it.filter { c -> c.isDigit() }.take(8) },
                     label = { Text("PIN (4–8 цифр)") },
@@ -251,6 +255,7 @@ private fun PinSetupDialog(onDismiss: () -> Unit, onSet: (String) -> Unit) {
                     singleLine = true,
                 )
                 OutlinedTextField(
+                    colors = fieldColors(),
                     value = repeat,
                     onValueChange = { repeat = it.filter { c -> c.isDigit() }.take(8) },
                     label = { Text("Повторите PIN") },

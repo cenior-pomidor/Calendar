@@ -19,11 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -31,7 +26,6 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -58,12 +52,19 @@ import io.github.ceniorpomidor.workcalendar.domain.model.ThemeMode
 import io.github.ceniorpomidor.workcalendar.domain.util.Formats
 import io.github.ceniorpomidor.workcalendar.ui.components.ScrollColumn
 import io.github.ceniorpomidor.workcalendar.ui.components.SectionCard
+import io.github.ceniorpomidor.workcalendar.ui.components.SettingRow
 import io.github.ceniorpomidor.workcalendar.ui.components.SubScreen
 import io.github.ceniorpomidor.workcalendar.ui.components.SwitchRow
 import io.github.ceniorpomidor.workcalendar.ui.components.ThinDivider
 import io.github.ceniorpomidor.workcalendar.ui.navigation.info
 import io.github.ceniorpomidor.workcalendar.ui.navigation.title
 import io.github.ceniorpomidor.workcalendar.ui.theme.AppIcons
+import io.github.ceniorpomidor.workcalendar.ui.windows.Checkbox
+import io.github.ceniorpomidor.workcalendar.ui.windows.FilterChip
+import io.github.ceniorpomidor.workcalendar.ui.windows.Icon
+import io.github.ceniorpomidor.workcalendar.ui.windows.IconButton
+import io.github.ceniorpomidor.workcalendar.ui.windows.LocalWindows
+import io.github.ceniorpomidor.workcalendar.ui.windows.Taskbar
 import java.time.DayOfWeek
 import kotlin.math.roundToInt
 
@@ -85,24 +86,34 @@ private val paletteNames = listOf(
 private val rainbow = Brush.sweepGradient(listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red))
 
 @Composable
-fun AppearanceScreen(container: AppContainer, settings: AppSettings, onBack: () -> Unit) {
+fun AppearanceScreen(container: AppContainer, settings: AppSettings, onBack: () -> Unit, onWindowsMode: () -> Unit) {
     val update = rememberSettingsUpdater(container)
     val c = settings.calendar
     SubScreen(title = "Оформление", onBack = onBack) { padding ->
         ScrollColumn(padding) {
             SectionCard(title = "Тема", icon = AppIcons.Contrast) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(ThemeMode.SYSTEM to "Как в системе", ThemeMode.LIGHT to "Светлая", ThemeMode.DARK to "Тёмная").forEach { (mode, label) ->
+                    listOf(ThemeMode.SYSTEM to "Как в системе", ThemeMode.LIGHT to "Светлая", ThemeMode.DARK to "Тёмная", ThemeMode.WINDOWS to "Windows").forEach { (mode, label) ->
                         FilterChip(selected = settings.theme == mode, onClick = { update { it.copy(theme = mode) } }, label = { Text(label) })
                     }
                 }
-                SwitchRow("Чёрный фон в тёмной теме", "Экономит заряд на OLED-экранах", settings.appearance.pureBlack) { v ->
-                    update { it.copy(appearance = it.appearance.copy(pureBlack = v)) }
+                if (settings.theme == ThemeMode.WINDOWS) {
+                    SettingRow(
+                        "Режим Windows", if (settings.appearance.windowsDark) "Тёмная" else "Светлая",
+                        AppIcons.Wallpaper, onClick = onWindowsMode,
+                        trailing = { Icon(AppIcons.ChevronRight, null) },
+                    )
+                } else {
+                    SwitchRow("Чёрный фон в тёмной теме", "Экономит заряд на OLED-экранах", settings.appearance.pureBlack) { v ->
+                        update { it.copy(appearance = it.appearance.copy(pureBlack = v)) }
+                    }
                 }
             }
-            CalendarFontPicker(container, c)
-            SectionCard(title = "Цветовая палитра", icon = AppIcons.Palette) {
-                PalettePicker(settings, update)
+            if (settings.theme != ThemeMode.WINDOWS) {
+                CalendarFontPicker(container, c)
+                SectionCard(title = "Цветовая палитра", icon = AppIcons.Palette) {
+                    PalettePicker(settings, update)
+                }
             }
             SectionCard(title = "Нижнее меню", icon = AppIcons.Tune) {
                 NavItemsEditor(settings, update)
@@ -213,7 +224,9 @@ private fun NavItemsEditor(settings: AppSettings, update: ((AppSettings) -> AppS
     fun save(list: List<NavItem>) = update { it.copy(appearance = it.appearance.copy(navItems = NavItem.normalize(list))) }
 
     // Preview of the bar as it will look.
-    NavigationBar(windowInsets = WindowInsets(0), modifier = Modifier.clip(RoundedCornerShape(16.dp))) {
+    if (LocalWindows.current != null) {
+        Taskbar(items, items.first().info.route, labels, preview = true) {}
+    } else NavigationBar(windowInsets = WindowInsets(0), modifier = Modifier.clip(RoundedCornerShape(16.dp))) {
         items.forEachIndexed { index, item ->
             NavigationBarItem(
                 selected = index == 0,

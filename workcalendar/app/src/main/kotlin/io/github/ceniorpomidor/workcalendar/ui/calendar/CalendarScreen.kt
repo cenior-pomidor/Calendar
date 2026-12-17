@@ -1,7 +1,7 @@
 package io.github.ceniorpomidor.workcalendar.ui.calendar
 
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -11,14 +11,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -30,7 +31,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -41,12 +41,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kizitonwose.calendar.compose.CalendarState
@@ -60,6 +58,7 @@ import io.github.ceniorpomidor.workcalendar.domain.model.AbsenceType
 import io.github.ceniorpomidor.workcalendar.domain.model.AlarmItem
 import io.github.ceniorpomidor.workcalendar.domain.model.AlarmRepeat
 import io.github.ceniorpomidor.workcalendar.domain.model.AlarmSettings
+import io.github.ceniorpomidor.workcalendar.domain.model.CalendarFont
 import io.github.ceniorpomidor.workcalendar.domain.model.ShiftStatus
 import io.github.ceniorpomidor.workcalendar.domain.pay.PeriodSummary
 import io.github.ceniorpomidor.workcalendar.domain.time.TimeMath
@@ -68,6 +67,12 @@ import io.github.ceniorpomidor.workcalendar.ui.components.LocalSnackbar
 import io.github.ceniorpomidor.workcalendar.ui.components.launchSafely
 import io.github.ceniorpomidor.workcalendar.ui.components.money
 import io.github.ceniorpomidor.workcalendar.ui.theme.AppIcons
+import io.github.ceniorpomidor.workcalendar.ui.theme.calendarFontFamily
+import io.github.ceniorpomidor.workcalendar.ui.windows.Icon
+import io.github.ceniorpomidor.workcalendar.ui.windows.IconButton
+import io.github.ceniorpomidor.workcalendar.ui.windows.WindowHeader
+import io.github.ceniorpomidor.workcalendar.ui.windows.bevel
+import io.github.ceniorpomidor.workcalendar.ui.windows.floatingWindow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -201,7 +206,16 @@ fun CalendarScreen(
         containerColor = style.background,
         contentColor = style.ink,
         topBar = {
-            TopAppBar(
+            if (style.windows != null) {
+                WindowHeader("Календарь", null, AppIcons.CalendarMonth) {
+                    IconButton(onClick = {
+                        vm.select(today)
+                        scope.launch { calendarState.animateScrollToMonth(currentMonth) }
+                    }) { Icon(AppIcons.Today, "Сегодня") }
+                    IconButton(onClick = onSearch) { Icon(AppIcons.Search, "Поиск") }
+                    IconButton(onClick = { legend = true }) { Icon(AppIcons.Help, "Обозначения") }
+                }
+            } else TopAppBar(
 
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = style.background,
@@ -238,7 +252,29 @@ fun CalendarScreen(
         val summaryRow: @Composable () -> Unit = {
             MonthSummaryRow(state.summaries[visibleMonth], style, onOpenFinance)
         }
+        val windows = style.windows
+        val controlsHeight = if (windows == null) 0.dp else 50.dp
         val calendar: @Composable (Dp) -> Unit = { cellHeight ->
+            if (windows != null) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(46.dp)
+                        .background(windows.face).bevel(windows).padding(horizontal = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(onClick = { scope.launch { calendarState.animateScrollToMonth(visibleMonth.minusMonths(1)) } }) {
+                        Icon(AppIcons.ChevronLeft, "Предыдущий месяц")
+                    }
+                    BasicText(
+                        style.monthTitle(visibleMonth),
+                        Modifier.weight(1f).background(windows.well).bevel(windows, inset = true).padding(5.dp),
+                        style = style.titleStyle.copy(color = style.ink, textAlign = TextAlign.Center),
+                        maxLines = 1, autoSize = TextAutoSize.StepBased(11.sp, 18.sp, 1.sp),
+                    )
+                    IconButton(onClick = { scope.launch { calendarState.animateScrollToMonth(visibleMonth.plusMonths(1)) } }) {
+                        Icon(AppIcons.ChevronRight, "Следующий месяц")
+                    }
+                }
+            }
             Column(Modifier.padding(horizontal = 12.dp).calendarSheet(style, textured = true)) {
                 WeekHeader(daysOfWeek(firstDayOfWeek), style)
                 HorizontalCalendar(
@@ -289,7 +325,10 @@ fun CalendarScreen(
                 onOpenPayout = { onOpenPayout(it.key) },
                 onOpenUnconfirmed = onOpenUnconfirmed,
                 onSetupSchedule = onSetupSchedule,
-                headingStyle = style.titleStyle.copy(fontSize = 16.sp, fontFamily = io.github.ceniorpomidor.workcalendar.ui.theme.calendarFontFamily(io.github.ceniorpomidor.workcalendar.domain.model.CalendarFont.STANDARD)),
+                headingStyle = if (windows != null) MaterialTheme.typography.titleMedium else style.titleStyle.copy(
+                    fontSize = 16.sp,
+                    fontFamily = calendarFontFamily(CalendarFont.STANDARD),
+                ),
                 modifier = modifier.padding(horizontal = 12.dp).padding(top = 6.dp, bottom = 4.dp).calendarSheet(style),
             )
         }
@@ -299,7 +338,7 @@ fun CalendarScreen(
                 // Landscape and large screens: the calendar on the left, the day on the right.
                 val calendarWidth = maxWidth * 0.55f
                 val byWidth = (calendarWidth - 24.dp) / 7 * 1.25f
-                val byHeight = (maxHeight - WEEK_HEADER_HEIGHT - 8.dp) / 6
+                val byHeight = (maxHeight - WEEK_HEADER_HEIGHT - controlsHeight - 8.dp) / 6
                 val cellHeight = minOf(byWidth, byHeight).coerceAtLeast(28.dp)
                 Row(Modifier.fillMaxSize()) {
                     Column(Modifier.width(calendarWidth).padding(top = 4.dp)) { calendar(cellHeight) }
@@ -311,7 +350,8 @@ fun CalendarScreen(
             } else {
                 val byWidth = (maxWidth - 24.dp) / 7 * 1.25f
                 val summaryHeight = if (showSummary) SUMMARY_ROW_HEIGHT else 0.dp
-                val byHeight = (maxHeight - summaryHeight - WEEK_HEADER_HEIGHT - MIN_PANEL_HEIGHT) / 6
+                val panelHeight = if (windows != null) 156.dp else MIN_PANEL_HEIGHT
+                val byHeight = (maxHeight - summaryHeight - WEEK_HEADER_HEIGHT - controlsHeight - panelHeight) / 6
                 val cellHeight = minOf(byWidth, byHeight).coerceIn(40.dp, 96.dp)
                 Column(Modifier.fillMaxSize()) {
                     if (showSummary) summaryRow()
@@ -411,6 +451,32 @@ private fun CalendarState.isAligned(): Boolean {
 /** Totals of the month; a month that is not loaded yet keeps the same layout with dashes. */
 @Composable
 private fun MonthSummaryRow(summary: PeriodSummary?, style: CalendarStyle, onClick: () -> Unit) {
+    val w = style.windows
+    if (w != null) {
+        Row(
+            Modifier.fillMaxWidth().height(SUMMARY_ROW_HEIGHT).padding(horizontal = 12.dp, vertical = 5.dp)
+                .floatingWindow().background(w.face).bevel(w).clickable(onClick = onClick).padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            val entries = listOf(
+                "Часы: факт / план" to summary?.let { "${Formats.hoursDecimal(it.workedMinutes)} / ${Formats.hoursDecimal(it.plannedMinutes)}" },
+                "Подтверждено" to summary?.let { money(it.confirmedEarnings) },
+                "Смены" to summary?.let { "${it.workedShifts} из ${it.scheduledShifts}" },
+            )
+            entries.forEachIndexed { index, (label, amount) ->
+                Column(
+                    Modifier.weight(if (index == 2) .72f else 1.14f).fillMaxHeight().bevel(w, inset = true).padding(horizontal = 5.dp),
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    BasicText(label, style = MaterialTheme.typography.labelSmall.copy(color = w.muted), maxLines = 1,
+                        autoSize = TextAutoSize.StepBased(8.sp, 11.sp, .5.sp))
+                    BasicText(amount ?: "—", style = MaterialTheme.typography.titleSmall.copy(color = if (index == 1) w.link else w.text),
+                        maxLines = 1, autoSize = TextAutoSize.StepBased(8.sp, 14.sp, .5.sp))
+                }
+            }
+        }
+        return
+    }
     Row(
         Modifier
             .fillMaxWidth()

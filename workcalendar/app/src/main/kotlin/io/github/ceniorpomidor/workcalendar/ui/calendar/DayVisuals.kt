@@ -14,12 +14,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,8 +26,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -52,6 +51,11 @@ import io.github.ceniorpomidor.workcalendar.domain.pay.PayoutInstance
 import io.github.ceniorpomidor.workcalendar.domain.util.Formats
 import io.github.ceniorpomidor.workcalendar.ui.theme.AppIcons
 import io.github.ceniorpomidor.workcalendar.ui.theme.StatusPalette
+import io.github.ceniorpomidor.workcalendar.ui.windows.AlertDialog
+import io.github.ceniorpomidor.workcalendar.ui.windows.Icon
+import io.github.ceniorpomidor.workcalendar.ui.windows.TextButton
+import io.github.ceniorpomidor.workcalendar.ui.windows.WindowsFont
+import io.github.ceniorpomidor.workcalendar.ui.windows.windowShape
 import java.time.DayOfWeek
 import java.time.LocalDate
 
@@ -144,7 +148,7 @@ internal val WEEK_HEADER_HEIGHT = 26.dp
 @Composable
 internal fun WeekHeader(days: List<DayOfWeek>, style: CalendarStyle) {
     Row(
-        Modifier.fillMaxWidth().height(WEEK_HEADER_HEIGHT).calendarRule(style.rule),
+        Modifier.fillMaxWidth().height(WEEK_HEADER_HEIGHT).then(style.windows?.let { Modifier.background(it.weekday) } ?: Modifier).calendarRule(style.rule),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         for (day in days) {
@@ -153,7 +157,7 @@ internal fun WeekHeader(days: List<DayOfWeek>, style: CalendarStyle) {
                 Text(
                     style.weekday(day),
                     style = style.weekdayStyle,
-                    color = if (weekend) style.holiday else style.secondaryInk,
+                    color = if (weekend) style.holiday else style.windows?.text ?: style.secondaryInk,
                     maxLines = 1,
                 )
             }
@@ -193,11 +197,14 @@ internal fun DayCell(
     val small = height < 38.dp
     val density = LocalDensity.current
     val symbolOnly = small || density.fontScale > 1.25f
-    val numberHeight = if (small) 16.dp else 23.dp
-    val markerHeight = if (small) 11.dp else 14.dp
+    val numberHeight = if (small) 16.dp else if (style.windows != null) 20.dp else 23.dp
+    val markerHeight = if (small) 11.dp else if (style.windows != null) 12.dp else 14.dp
     val lettering = Modifier
-    val shape = RoundedCornerShape(8.dp)
-    val decoration = Modifier.padding(1.dp).clip(shape)
+    val w = style.windows
+    val shape = if (w == null) RoundedCornerShape(8.dp) else RectangleShape
+    val decoration = if (w != null) {
+        Modifier.background(mark?.fill(style) ?: w.well)
+    } else Modifier.padding(1.dp).clip(shape)
         .background(mark?.fill(style) ?: Color.Transparent).border(0.7.dp, style.rule, shape)
 
     Box(
@@ -206,14 +213,20 @@ internal fun DayCell(
             .height(height)
             .alpha(if (inMonth) 1f else 0.58f)
             .then(decoration)
-            .then(if (selected) Modifier.border(1.5.dp, style.accent, shape) else Modifier)
+            .then(
+                when {
+                    !selected -> Modifier
+                    w != null -> Modifier.border(1.dp, w.selection)
+                    else -> Modifier.border(1.5.dp, style.accent, shape)
+                },
+            )
             .semantics {
                 this.selected = selected
                 contentDescription = if (payout != null) "День выплаты, ${Formats.date(day.date)}" else Formats.dayTitle(day.date)
                 val details = buildList {
                     if (isToday) add("Сегодня")
                     if (mark != null) add(mark.description)
-                    if (holiday) add(info?.holidayName ?: "Праздничный или перенесённый выходной")
+                    if (holiday) add(info.holidayName ?: "Праздничный или перенесённый выходной")
                     if (hasExtra) add("Есть дополнительная смена")
                     for (payment in payouts) add(payment.accessibilityLabel())
                     if (hasNote) add("Есть заметка")
@@ -235,6 +248,7 @@ internal fun DayCell(
                 number = day.date.dayOfMonth,
                 style = style,
                 today = isToday,
+                selected = selected,
                 holiday = holiday,
                 small = small,
                 modifier = Modifier.fillMaxWidth().height(numberHeight),
@@ -246,8 +260,16 @@ internal fun DayCell(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (mark != null) {
-                        Text(mark.label, modifier = Modifier.weight(1f, fill = false), style = markerText,
-                            color = style.ink, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                        if (w != null) {
+                            BasicText(
+                                mark.label, modifier = Modifier.weight(1f, fill = false),
+                                style = markerText.copy(fontFamily = WindowsFont, fontWeight = FontWeight.Normal, color = w.text),
+                                maxLines = 1, autoSize = TextAutoSize.StepBased(7.sp, 10.sp, .5.sp),
+                            )
+                        } else {
+                            Text(mark.label, modifier = Modifier.weight(1f, fill = false), style = markerText,
+                                color = style.ink, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                     if (payout != null) PayoutTag(payout.first, payout.second, style, symbolOnly)
                 }
@@ -263,10 +285,20 @@ internal fun DayCell(
                 val showEarnings = height >= 60.dp && info.earned != null && lineBudget > 0
                 if (!compact) {
                     val reserved = if (showEarnings) 1 else 0
-                    details.take(lineBudget - reserved).forEach { DayCaption(it, style) }
+                    val count = lineBudget - reserved
+                    if (w != null && count == 1 && details.size == 2 && details.all { it.length == 5 && it[2] == ':' }) {
+                        val range = details.joinToString("–") { it.removeSuffix(":00") }
+                        BasicText(
+                            range, modifier = Modifier.padding(horizontal = 3.dp),
+                            style = markerText.copy(fontFamily = WindowsFont, color = style.secondaryInk, fontWeight = FontWeight.Normal),
+                            maxLines = 1, autoSize = TextAutoSize.StepBased(7.sp, 10.sp, .5.sp),
+                        )
+                    } else {
+                        details.take(count).forEach { DayCaption(it, style) }
+                    }
                 }
                 if (showEarnings) {
-                    info.earned?.let { DayCaption(compactMoney(it), style) }
+                    DayCaption(compactMoney(info.earned), style)
                 }
             }
         }
@@ -298,7 +330,7 @@ private fun payoutMark(kind: PayoutKind): String = when (kind) {
 private fun DayCaption(text: String, style: CalendarStyle) {
     Text(
         text,
-        style = markerText.copy(fontSize = 10.sp, fontWeight = FontWeight.Normal),
+        style = markerText.copy(fontSize = 10.sp, fontWeight = FontWeight.Normal, fontFamily = style.markerFont),
         color = style.secondaryInk,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -309,17 +341,18 @@ internal fun payoutInk(style: CalendarStyle) = if (style.dark) Color(0xFFE7C897)
 
 @Composable
 internal fun PayoutTag(label: String, received: Boolean, style: CalendarStyle, symbolOnly: Boolean = false) {
+    val badge = windowShape(tagShape)
     val ink = payoutInk(style)
     val fill = if (received) ink else style.paper
     val foreground = if (received) style.onAccent else ink
     Box(
-        Modifier.widthIn(min = 13.dp).background(fill, tagShape).border(0.75.dp, ink.copy(alpha = 0.72f), tagShape).padding(horizontal = 2.dp),
+        Modifier.widthIn(min = 13.dp).background(fill, badge).border(0.75.dp, ink.copy(alpha = 0.72f), badge).padding(horizontal = 2.dp),
         contentAlignment = Alignment.Center,
     ) {
         if (symbolOnly) {
             Icon(AppIcons.Wallet, contentDescription = null, modifier = Modifier.size(10.dp), tint = foreground)
         } else {
-            Text(label, style = markerText, color = foreground, maxLines = 1)
+            Text(label, style = markerText.copy(fontFamily = style.markerFont), color = foreground, maxLines = 1)
         }
     }
 }
@@ -334,8 +367,8 @@ internal fun LegendDialog(style: CalendarStyle, onDismiss: () -> Unit) {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 CalendarMark.entries.forEach { mark ->
                     LegendRow(mark.description) {
-                        Box(Modifier.size(50.dp, 24.dp).background(mark.fill(style), tagShape), contentAlignment = Alignment.Center) {
-                            Text(mark.label, style = markerText, color = style.ink, maxLines = 1)
+                        Box(Modifier.size(50.dp, 24.dp).background(mark.fill(style), windowShape(tagShape)), contentAlignment = Alignment.Center) {
+                            Text(mark.label, style = markerText.copy(fontFamily = style.markerFont), color = style.ink, maxLines = 1)
                         }
                     }
                 }

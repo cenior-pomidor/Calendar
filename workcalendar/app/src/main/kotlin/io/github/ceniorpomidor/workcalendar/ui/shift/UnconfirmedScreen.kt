@@ -10,13 +10,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +33,11 @@ import io.github.ceniorpomidor.workcalendar.ui.components.SubScreen
 import io.github.ceniorpomidor.workcalendar.ui.components.launchSafely
 import io.github.ceniorpomidor.workcalendar.ui.components.money
 import io.github.ceniorpomidor.workcalendar.ui.theme.AppIcons
+import io.github.ceniorpomidor.workcalendar.ui.windows.Button
+import io.github.ceniorpomidor.workcalendar.ui.windows.FilledTonalButton
+import io.github.ceniorpomidor.workcalendar.ui.windows.TextButton
+import io.github.ceniorpomidor.workcalendar.ui.windows.windowFrame
+import io.github.ceniorpomidor.workcalendar.ui.windows.windowShape
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -61,7 +63,7 @@ fun UnconfirmedScreen(container: AppContainer, onOpen: (Long) -> Unit, onBack: (
         value = true
     }
 
-    SubScreen(title = "Неподтверждённые смены", onBack = onBack) { padding ->
+    SubScreen(windowIcon = AppIcons.Pending, title = "Неподтверждённые смены", onBack = onBack) { padding ->
         if (shifts.isEmpty()) {
             if (loaded) {
                 EmptyState(
@@ -97,9 +99,9 @@ fun UnconfirmedScreen(container: AppContainer, onOpen: (Long) -> Unit, onBack: (
                 val planned = shift.plannedPaidMinutes(zone)
                 Card(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                    shape = RoundedCornerShape(18.dp),
+                    shape = windowShape(RoundedCornerShape(18.dp)),
                     onClick = { onOpen(shift.id) },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().windowFrame(),
                 ) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(Formats.dayTitle(shift.date).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleSmall)

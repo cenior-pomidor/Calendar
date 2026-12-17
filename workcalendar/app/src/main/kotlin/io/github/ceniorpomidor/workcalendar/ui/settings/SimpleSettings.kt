@@ -7,9 +7,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -40,6 +38,8 @@ import io.github.ceniorpomidor.workcalendar.ui.components.TextInput
 import io.github.ceniorpomidor.workcalendar.ui.components.TimeField
 import io.github.ceniorpomidor.workcalendar.ui.components.ValueRow
 import io.github.ceniorpomidor.workcalendar.ui.components.launchSafely
+import io.github.ceniorpomidor.workcalendar.ui.windows.OutlinedButton
+import io.github.ceniorpomidor.workcalendar.ui.windows.TextButton
 
 /** Saves a settings change and reports errors. */
 @Composable

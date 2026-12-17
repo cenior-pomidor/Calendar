@@ -17,15 +17,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -60,6 +53,15 @@ import io.github.ceniorpomidor.workcalendar.ui.components.SettingRow
 import io.github.ceniorpomidor.workcalendar.ui.components.SubScreen
 import io.github.ceniorpomidor.workcalendar.ui.components.launchSafely
 import io.github.ceniorpomidor.workcalendar.ui.theme.AppIcons
+import io.github.ceniorpomidor.workcalendar.ui.windows.Button
+import io.github.ceniorpomidor.workcalendar.ui.windows.FilterChip
+import io.github.ceniorpomidor.workcalendar.ui.windows.Icon
+import io.github.ceniorpomidor.workcalendar.ui.windows.IconButton
+import io.github.ceniorpomidor.workcalendar.ui.windows.OutlinedButton
+import io.github.ceniorpomidor.workcalendar.ui.windows.Switch
+import io.github.ceniorpomidor.workcalendar.ui.windows.TextButton
+import io.github.ceniorpomidor.workcalendar.ui.windows.windowFrame
+import io.github.ceniorpomidor.workcalendar.ui.windows.windowShape
 
 /** List of the app's alarms, the nearest rings and the ring settings. */
 @Composable
@@ -82,6 +84,7 @@ fun AlarmScreen(container: AppContainer, settings: AppSettings, onBack: (() -> U
         scope.launchSafely(snackbar, success = success) { container.settings.update { it.copy(alarm = transform(it.alarm).cleaned(today)) } }
 
     SubScreen(
+        windowIcon = AppIcons.Alarm,
         title = "Будильники",
         onBack = onBack,
         actions = {
@@ -243,7 +246,7 @@ private fun AlarmItemRow(item: AlarmItem, onClick: () -> Unit, onEnabled: (Boole
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(windowShape(RoundedCornerShape(12.dp))).windowFrame()
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

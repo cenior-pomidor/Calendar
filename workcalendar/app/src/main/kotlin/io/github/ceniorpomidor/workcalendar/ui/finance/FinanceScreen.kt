@@ -10,17 +10,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,6 +55,12 @@ import io.github.ceniorpomidor.workcalendar.ui.components.launchSafely
 import io.github.ceniorpomidor.workcalendar.ui.components.money
 import io.github.ceniorpomidor.workcalendar.ui.theme.AppIcons
 import io.github.ceniorpomidor.workcalendar.ui.theme.AppTheme
+import io.github.ceniorpomidor.workcalendar.ui.windows.AlertDialog
+import io.github.ceniorpomidor.workcalendar.ui.windows.Icon
+import io.github.ceniorpomidor.workcalendar.ui.windows.IconButton
+import io.github.ceniorpomidor.workcalendar.ui.windows.TextButton
+import io.github.ceniorpomidor.workcalendar.ui.windows.windowFrame
+import io.github.ceniorpomidor.workcalendar.ui.windows.windowShape
 
 @Composable
 fun FinanceScreen(
@@ -85,6 +87,7 @@ fun FinanceScreen(
     val period = state.period
 
     SubScreen(
+        windowIcon = AppIcons.Wallet,
         title = "Финансы",
         onBack = onBack,
         actions = {
@@ -102,7 +105,7 @@ fun FinanceScreen(
                             vm.setMode(mode)
                             if (mode == PeriodMode.RANGE) pickRange = true
                         },
-                        shape = SegmentedButtonDefaults.itemShape(index, modes.size),
+                        shape = windowShape(SegmentedButtonDefaults.itemShape(index, modes.size)),
                     ) { Text(label) }
                 }
             }
@@ -278,8 +281,8 @@ fun FinanceScreen(
 private fun HeroCard(summary: PeriodSummary, previous: PeriodSummary?, monthMode: Boolean) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer),
-        shape = RoundedCornerShape(24.dp),
-        modifier = Modifier.fillMaxWidth(),
+        shape = windowShape(RoundedCornerShape(24.dp)),
+        modifier = Modifier.fillMaxWidth().windowFrame(),
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("За отработанные часы", style = MaterialTheme.typography.labelLarge)

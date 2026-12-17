@@ -6,6 +6,7 @@ import io.github.ceniorpomidor.workcalendar.domain.color.ThemeColors
 import io.github.ceniorpomidor.workcalendar.domain.color.Tones
 import io.github.ceniorpomidor.workcalendar.domain.model.ColorPalette
 import io.github.ceniorpomidor.workcalendar.domain.model.NavItem
+import io.github.ceniorpomidor.workcalendar.domain.model.ThemeMode
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -20,6 +21,26 @@ class AppearanceTest {
         "surfaceVariant" to (onSurfaceVariant to surfaceContainerHighest),
         "inverse" to (inverseOnSurface to inverseSurface),
     )
+
+    @Test
+    fun `Windows mode round trips without replacing the ordinary font or palette`() {
+        val old = BackupCodec.decode(
+            """{"settings":{"theme":"SYSTEM","calendar":{"font":"INNER_CITY"},"appearance":{"palette":"CUSTOM","customHue":55,"pureBlack":true}}}""",
+        )
+        assertEquals(false, old.settings.appearance.windowsDark)
+        for (dark in listOf(true, false)) {
+            val windows = old.settings.copy(theme = ThemeMode.WINDOWS, appearance = old.settings.appearance.copy(windowsDark = dark))
+            val restored = BackupCodec.decode(BackupCodec.encode(old.copy(settings = windows))).settings
+            assertEquals(ThemeMode.WINDOWS, restored.theme)
+            assertEquals(dark, restored.appearance.windowsDark)
+            assertEquals(CalendarFont.INNER_CITY, restored.calendar.font)
+            assertEquals(ColorPalette.CUSTOM, restored.appearance.palette)
+            assertEquals(55, restored.appearance.customHue)
+            assertTrue(restored.appearance.pureBlack)
+            val system = restored.copy(theme = ThemeMode.SYSTEM)
+            assertEquals(system, BackupCodec.decode(BackupCodec.encode(old.copy(settings = system))).settings)
+        }
+    }
 
     @Test
     fun `retired calendar styles keep the rest of the saved settings`() {

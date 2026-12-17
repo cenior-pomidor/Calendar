@@ -154,7 +154,7 @@ $UI dump search 0 || exit 1
 
 # ---- Appearance: another palette and the alarm in the bottom bar ----
 $UI route "settings/display"
-$UI dump appearance 1 "Цветовая палитра" || exit 1
+$UI dump appearance 1 "Шрифт календаря" "=Windows" || exit 1
 $UI tap "Зелёный" 1
 $UI tap "Будильник" 1
 sleep 2
@@ -173,6 +173,35 @@ $UI route "settings/display"
 $UI tap "Стандартный" 1 1 15 || exit 1
 $UI route "calendar"
 $UI dump font-standard 0 "$(month_title 0)" || exit 1
+
+# Windows has its own persistent light/dark choice. Switching themes must keep the
+# current screen open, including when leaving the Windows desktop.
+$UI route "settings/display"
+$UI tap-until "Windows" "Режим Windows" || exit 1
+$UI dump windows-appearance 1 "Режим Windows" || exit 1
+python3 - <<'PYWINDOWS' || exit 1
+import sys
+sys.path.insert(0, "workcalendar/ci")
+import ui
+root = ui.dump_xml()
+assert root is not None
+for name in ("Шрифт календаря", "Цветовая палитра", "Чёрный фон в тёмной теме"):
+    assert ui.find(root, name) is None
+PYWINDOWS
+$UI tap "Режим Windows" 0 0 || exit 1
+$UI dump windows-options 0 "Вид окон" "=Светлая" "=Тёмная" || exit 1
+$UI tap "Тёмная" 1 0
+$UI dump windows-mode 1 "=Светлая" "=Тёмная" || exit 1
+$UI route "calendar"
+$UI dump windows-dark 1 "$(month_title 0)" "=Настройки" || exit 1
+$UI route "settings/display"
+$UI tap "Режим Windows" 0 0 || exit 1
+$UI dump windows-options 0 "Вид окон" "=Светлая" "=Тёмная" || exit 1
+$UI tap "Светлая" 1 0
+$UI route "calendar"
+$UI dump windows-light 1 "$(month_title 0)" "=Финансы" || exit 1
+$UI route "settings/display"
+$UI tap-until "Тёмная" "Шрифт календаря" || exit 1
 
 # Import via the Android file picker and remove the selected custom font.
 adb shell mkdir -p /sdcard/Download

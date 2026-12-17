@@ -23,6 +23,11 @@ import androidx.core.view.WindowCompat
 import io.github.ceniorpomidor.workcalendar.domain.color.ThemeColors
 import io.github.ceniorpomidor.workcalendar.domain.model.AppearanceSettings
 import io.github.ceniorpomidor.workcalendar.domain.model.ThemeMode
+import io.github.ceniorpomidor.workcalendar.ui.windows.DarkWindows
+import io.github.ceniorpomidor.workcalendar.ui.windows.LightWindows
+import io.github.ceniorpomidor.workcalendar.ui.windows.LocalWindows
+import io.github.ceniorpomidor.workcalendar.ui.windows.WindowsShapes
+import io.github.ceniorpomidor.workcalendar.ui.windows.WindowsTypography
 
 // Error colors and other roles that do not depend on the palette.
 private val LightBase: ColorScheme = lightColorScheme(
@@ -194,17 +199,18 @@ fun WorkCalendarTheme(
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
+        ThemeMode.WINDOWS -> appearance.windowsDark
     }
     val context = LocalContext.current
+    val windows = if (themeMode != ThemeMode.WINDOWS) null else if (dark) DarkWindows else LightWindows
     val pureBlack = dark && appearance.pureBlack
-    val generated = remember(appearance.palette, appearance.customHue, dark, pureBlack) {
-        ThemeColors.of(appearance.palette, appearance.customHue, dark, pureBlack).toColorScheme(dark)
-    }
-    val colors = if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+    val colors = windows?.scheme ?: if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         val wallpaper = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         if (pureBlack) wallpaper.withPureBlack() else wallpaper
     } else {
-        generated
+        remember(appearance.palette, appearance.customHue, dark, pureBlack) {
+            ThemeColors.of(appearance.palette, appearance.customHue, dark, pureBlack).toColorScheme(dark)
+        }
     }
     // Status and navigation bar icons follow the theme of the app, not only the system one.
     val view = LocalView.current
@@ -217,7 +223,16 @@ fun WorkCalendarTheme(
             }
         }
     }
-    CompositionLocalProvider(LocalStatusPalette provides if (dark) DarkStatus else LightStatus) {
-        MaterialTheme(colorScheme = colors, content = content)
+    CompositionLocalProvider(
+        LocalStatusPalette provides if (dark) DarkStatus else LightStatus,
+        LocalWindows provides windows,
+    ) {
+        // Keep the content at a single composition site so switching skins preserves the back stack.
+        MaterialTheme(
+            colorScheme = colors,
+            typography = if (windows == null) MaterialTheme.typography else WindowsTypography,
+            shapes = if (windows == null) MaterialTheme.shapes else WindowsShapes,
+            content = content,
+        )
     }
 }

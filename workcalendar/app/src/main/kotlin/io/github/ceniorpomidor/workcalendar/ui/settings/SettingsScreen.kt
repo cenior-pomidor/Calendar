@@ -22,6 +22,7 @@ import io.github.ceniorpomidor.workcalendar.ui.components.SettingRow
 import io.github.ceniorpomidor.workcalendar.ui.components.SubScreen
 import io.github.ceniorpomidor.workcalendar.ui.components.launchSafely
 import io.github.ceniorpomidor.workcalendar.ui.theme.AppIcons
+import io.github.ceniorpomidor.workcalendar.ui.windows.LocalWindows
 
 @Composable
 fun SettingsScreen(container: AppContainer, settings: AppSettings, onNavigate: (String) -> Unit) {
@@ -47,7 +48,12 @@ fun SettingsScreen(container: AppContainer, settings: AppSettings, onNavigate: (
             SectionCard(title = "Приложение") {
                 SettingRow("Будильники", AlarmTexts.summary(settings.alarm), AppIcons.Alarm, onClick = { onNavigate("alarm") })
                 SettingRow("Уведомления", "Окончание смены, выплаты, напоминания", AppIcons.NotificationsActive, onClick = { onNavigate("settings/notifications") })
-                SettingRow("Оформление", "Тема, цветовая палитра, нижнее меню, вид календаря", AppIcons.Palette, onClick = { onNavigate("settings/display") })
+                SettingRow(
+                    "Оформление",
+                    if (LocalWindows.current != null) "Тема Windows, нижнее меню, вид календаря"
+                    else "Тема, цветовая палитра, нижнее меню, вид календаря",
+                    AppIcons.Palette, onClick = { onNavigate("settings/display") },
+                )
                 SettingRow(
                     "Защита финансов",
                     if (settings.security.financeLock) "Включена (PIN${if (settings.security.biometric) " и биометрия" else ""})" else "PIN-код или отпечаток для раздела «Финансы»",
