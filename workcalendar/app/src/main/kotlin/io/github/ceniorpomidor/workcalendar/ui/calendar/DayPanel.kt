@@ -12,7 +12,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +27,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.ceniorpomidor.workcalendar.data.repo.CalcContext
 import io.github.ceniorpomidor.workcalendar.domain.alarm.AlarmOfDay
 import io.github.ceniorpomidor.workcalendar.domain.model.Absence
@@ -40,6 +44,7 @@ import io.github.ceniorpomidor.workcalendar.ui.theme.AppIcons
 import io.github.ceniorpomidor.workcalendar.ui.theme.AppTheme
 import io.github.ceniorpomidor.workcalendar.ui.windows.Button
 import io.github.ceniorpomidor.workcalendar.ui.windows.Icon
+import io.github.ceniorpomidor.workcalendar.ui.windows.LocalWindows
 import io.github.ceniorpomidor.workcalendar.ui.windows.OutlinedButton
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -137,15 +142,24 @@ fun DayPanel(
             OutlinedButton(onClick = onEdit, modifier = Modifier.weight(1f)) {
                 Icon(AppIcons.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Изменить", maxLines = 1)
+                DayActionLabel("Изменить")
             }
             Button(onClick = onMark, enabled = markEnabled, modifier = Modifier.weight(1f)) {
                 Icon(AppIcons.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(markLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                DayActionLabel(markLabel, TextOverflow.Ellipsis)
             }
         }
     }
+}
+
+@Composable
+private fun DayActionLabel(text: String, overflow: TextOverflow = TextOverflow.Clip) {
+    if (LocalWindows.current == null) return Text(text, maxLines = 1, overflow = overflow)
+    BasicText(
+        text, maxLines = 1, style = MaterialTheme.typography.labelLarge.copy(color = LocalContentColor.current),
+        autoSize = TextAutoSize.StepBased(9.sp, 14.sp, .5.sp),
+    )
 }
 
 @Composable
@@ -200,7 +214,7 @@ private fun MainLine(
                     text + more,
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Medium,
-                    maxLines = 1,
+                    maxLines = if (LocalWindows.current == null) 1 else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

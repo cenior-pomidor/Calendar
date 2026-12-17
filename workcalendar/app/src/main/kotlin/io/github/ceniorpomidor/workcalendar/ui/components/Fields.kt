@@ -1,5 +1,6 @@
 package io.github.ceniorpomidor.workcalendar.ui.components
 
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -58,6 +59,7 @@ private fun PickerField(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
+    val windows = LocalWindows.current
     LaunchedEffect(pressed) { if (pressed && enabled) onClick() }
     OutlinedTextField(
         colors = fieldColors(),
@@ -71,7 +73,9 @@ private fun PickerField(
         isError = isError,
         interactionSource = interaction,
         singleLine = true,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().then(
+            if (windows != null && enabled) Modifier.indication(interaction, windows.press) else Modifier,
+        ),
     )
 }
 
