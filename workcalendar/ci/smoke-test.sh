@@ -3,7 +3,7 @@
 # Prints UI texts of every screen and small inline screenshots of key screens to the log.
 set -u
 APK=$(ls "$1"/*.apk | head -1)
-PKG=io.github.ceniorpomidor.workcalendar
+export PKG=io.github.ceniorpomidor.workcalendar.preview
 UI="python3 workcalendar/ci/ui.py"
 export SMOKE_OUT=smoke
 mkdir -p smoke
@@ -11,7 +11,7 @@ mkdir -p smoke
 adb install -r "$APK" || { echo "install failed"; exit 1; }
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
 adb logcat -c
-adb shell am start -W -n $PKG/.MainActivity
+adb shell am start -W -n $PKG/io.github.ceniorpomidor.workcalendar.MainActivity
 sleep 8
 $UI dump onboarding-1 1 || exit 1
 # A slow emulator can lose a tap (or show "isn't responding" over the app): tap until the page changes.
