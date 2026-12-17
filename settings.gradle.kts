@@ -36,5 +36,3 @@ include(":workcalendar:domain")
 include(":workcalendar:app")
 
 rootProject.name = "Calendar"
-
-include(":workcalendar:web:engine")
