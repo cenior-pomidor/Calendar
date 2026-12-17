@@ -27,6 +27,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.NavGraph
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -102,11 +103,18 @@ fun WorkCalendarRoot(container: AppContainer, pendingRoute: String?, onRouteHand
     val nav = rememberNavController()
     val settingsState = container.settings.settings.collectAsStateWithLifecycle(initialValue = null)
     val current = settingsState.value ?: AppSettings()
+    // Both the controller and its graph must outlive the themed content. Swapping the
+    // palette and typography should never take a user out of the selected destination.
+    val graph = if (settingsState.value != null) {
+        remember(nav, container, settingsState) {
+            createAppGraph(nav, container, settingsState)
+        }
+    } else null
     WorkCalendarTheme(themeMode = current.theme, dynamicColor = current.dynamicColor, appearance = current.appearance) {
         val snackbar = remember { SnackbarHostState() }
         CompositionLocalProvider(LocalSnackbar provides snackbar, LocalCurrency provides current.currency) {
-            if (settingsState.value != null) {
-                AppNavHost(nav, container, settingsState, pendingRoute, onRouteHandled)
+            if (graph != null) {
+                AppNavHost(nav, graph, container, settingsState, pendingRoute, onRouteHandled)
             } else {
                 Box(Modifier.fillMaxSize())
             }
@@ -124,10 +132,14 @@ private fun fromArgument() = navArgument("from") {
 }
 
 @Composable
-private fun AppNavHost(nav: NavHostController, container: AppContainer, settingsState: State<AppSettings?>, pendingRoute: String?, onRouteHandled: () -> Unit) {
-    // Settings are read inside destinations through the state object: capturing the value in the
-    // graph builder would rebuild the graph (and reset navigation) on every settings change.
-    val startDestination = remember { if (settingsState.value?.onboardingDone == true) CALENDAR_ROUTE else "onboarding" }
+private fun AppNavHost(
+    nav: NavHostController,
+    graph: NavGraph,
+    container: AppContainer,
+    settingsState: State<AppSettings?>,
+    pendingRoute: String?,
+    onRouteHandled: () -> Unit,
+) {
     val backStack by nav.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route?.substringBefore('?')
     val navItems = barItems(settingsState.value)
@@ -178,289 +190,6 @@ private fun AppNavHost(nav: NavHostController, container: AppContainer, settings
     }
 
     Column(Modifier.fillMaxSize()) {
-        // A new theme invalidates all static composition locals, including the implicit
-        // NavHost graph builder. Keep the graph identity stable across those updates.
-        val graph = remember(nav, container, settingsState) {
-            nav.createGraph(startDestination = startDestination) {
-                composable("onboarding") {
-                    OnboardingScreen(container, onDone = {
-                        nav.navigate("calendar?date=") { popUpTo(nav.graph.id) { inclusive = true } }
-                    })
-                }
-                composable(
-                    CALENDAR_ROUTE,
-                    arguments = listOf(
-                        navArgument("date") {
-                            type = NavType.StringType
-                            defaultValue = ""
-                        },
-                    ),
-                ) { entry ->
-                    CalendarScreen(
-                        container = container,
-                        initialDate = entry.arguments?.getString("date").toDateOrNull(),
-                        onConfirmShift = { nav.navigate("confirm/$it") },
-                        onEditShift = { nav.navigate("shift/edit/$it") },
-                        onNewShift = { date, extra -> nav.navigate("shift/new?date=$date&extra=$extra") },
-                        onNewAbsence = { type, date -> nav.navigate("absence/new?type=${type.name}&start=$date") },
-                        onOpenAbsence = { nav.navigate("absence/$it") },
-                        onOpenUnconfirmed = { nav.navigate("unconfirmed") },
-                        onOpenFinance = { navigateTopLevel(nav, "finance") },
-                        onSearch = { nav.navigate("search") },
-                        onSetupSchedule = { nav.navigate("settings/templates") },
-                        onEditAlarm = { nav.navigate("alarm/edit/$it") },
-                        onAddAlarm = { date, minute -> nav.navigate("alarm/edit/0?date=$date&minute=$minute") },
-                        onOpenPayout = { key -> nav.navigate("payment/new?key=$key") },
-                        onNewScheduleFrom = { date -> nav.navigate("settings/templates?from=$date") },
-                    )
-                }
-                composable(
-                    "shift/new?date={date}&extra={extra}",
-                    arguments = listOf(
-                        navArgument("date") {
-                            type = NavType.StringType
-                            defaultValue = ""
-                        },
-                        navArgument("extra") {
-                            type = NavType.BoolType
-                            defaultValue = false
-                        },
-                    ),
-                ) { entry ->
-                    ShiftEditScreen(
-                        container = container,
-                        shiftId = null,
-                        date = entry.arguments?.getString("date").toDateOrNull() ?: container.clock.today(),
-                        extra = entry.arguments?.getBoolean("extra") ?: false,
-                        onDone = { nav.popBackStack() },
-                    )
-                }
-                composable("shift/edit/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
-                    ShiftEditScreen(
-                        container = container,
-                        shiftId = entry.arguments?.getLong("id"),
-                        date = container.clock.today(),
-                        extra = false,
-                        onDone = { nav.popBackStack() },
-                    )
-                }
-                composable("confirm/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
-                    ConfirmShiftScreen(
-                        container = container,
-                        shiftId = entry.arguments?.getLong("id") ?: 0L,
-                        onEdit = { nav.navigate("shift/edit/$it") },
-                        onDone = { nav.popBackStack() },
-                    )
-                }
-                composable("unconfirmed") {
-                    UnconfirmedScreen(container, onOpen = { nav.navigate("confirm/$it") }, onBack = backFor(nav, settingsState, "unconfirmed"))
-                }
-                composable(
-                    "absence/new?type={type}&start={start}",
-                    arguments = listOf(
-                        navArgument("type") {
-                            type = NavType.StringType
-                            defaultValue = AbsenceType.VACATION.name
-                        },
-                        navArgument("start") {
-                            type = NavType.StringType
-                            defaultValue = ""
-                        },
-                    ),
-                ) { entry ->
-                    val type = runCatching { AbsenceType.valueOf(entry.arguments?.getString("type") ?: "") }.getOrDefault(AbsenceType.VACATION)
-                    AbsenceEditScreen(
-                        container = container,
-                        absenceId = null,
-                        type = type,
-                        start = entry.arguments?.getString("start").toDateOrNull() ?: container.clock.today(),
-                        onDone = { nav.popBackStack() },
-                    )
-                }
-                composable("absence/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
-                    AbsenceEditScreen(
-                        container = container,
-                        absenceId = entry.arguments?.getLong("id"),
-                        type = AbsenceType.VACATION,
-                        start = container.clock.today(),
-                        onDone = { nav.popBackStack() },
-                    )
-                }
-                composable("finance") {
-                    FinanceLockGate(container, settingsState.value ?: AppSettings()) {
-                        FinanceScreen(
-                            container = container,
-                            onBack = backFor(nav, settingsState, "finance"),
-                            onHistory = { nav.navigate("finance/history") },
-                            onStats = { nav.navigate("finance/stats") },
-                            onPayout = { key -> nav.navigate("payment/new?key=$key") },
-                            onPayment = { id -> nav.navigate("payment/$id") },
-                            onNewPayment = { nav.navigate("payment/new?key=") },
-                            onAccrual = { id -> nav.navigate("accrual/$id") },
-                            onNewAccrual = { nav.navigate("accrual/0") },
-                            onOpenAbsence = { nav.navigate("absence/$it") },
-                            onOpenUnconfirmed = { nav.navigate("unconfirmed") },
-                            onRates = { nav.navigate("settings/rates") },
-                            onPayoutRules = { nav.navigate("settings/payouts") },
-                        )
-                    }
-                }
-                composable("finance/history") {
-                    FinanceLockGate(container, settingsState.value ?: AppSettings()) {
-                        HistoryScreen(
-                            container = container,
-                            onBack = backFor(nav, settingsState, "finance/history"),
-                            onShift = { nav.navigate("confirm/$it") },
-                            onPayment = { nav.navigate("payment/$it") },
-                            onAccrual = { nav.navigate("accrual/$it") },
-                            onAbsence = { nav.navigate("absence/$it") },
-                        )
-                    }
-                }
-                composable("finance/stats") {
-                    FinanceLockGate(container, settingsState.value ?: AppSettings()) { StatsScreen(container, onBack = backFor(nav, settingsState, "finance/stats")) }
-                }
-                composable(
-                    "payment/new?key={key}",
-                    arguments = listOf(
-                        navArgument("key") {
-                            type = NavType.StringType
-                            defaultValue = ""
-                        },
-                    ),
-                ) { entry ->
-                    FinanceLockGate(container, settingsState.value ?: AppSettings()) {
-                        PaymentEditScreen(container, paymentId = null, payoutKey = entry.arguments?.getString("key").orEmpty(), onDone = { nav.popBackStack() })
-                    }
-                }
-                composable("payment/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
-                    FinanceLockGate(container, settingsState.value ?: AppSettings()) {
-                        PaymentEditScreen(container, paymentId = entry.arguments?.getLong("id"), payoutKey = "", onDone = { nav.popBackStack() })
-                    }
-                }
-                composable("accrual/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
-                    AccrualEditScreen(container, accrualId = entry.arguments?.getLong("id")?.takeIf { it > 0 }, onDone = { nav.popBackStack() })
-                }
-                composable("search") {
-                    SearchScreen(
-                        container = container,
-                        onBack = backFor(nav, settingsState, "search"),
-                        onShift = { nav.navigate("confirm/$it") },
-                        onDate = { nav.navigate("calendar?date=$it") },
-                        onAbsence = { nav.navigate("absence/$it") },
-                        onPayment = { nav.navigate("payment/$it") },
-                        onAccrual = { nav.navigate("accrual/$it") },
-                    )
-                }
-                composable("settings") {
-                    SettingsScreen(container, settingsState.value ?: AppSettings(), onNavigate = { nav.navigate(it) })
-                }
-                composable("settings/profile") { ProfileScreen(container, settingsState.value ?: AppSettings(), onBack = { nav.popBackStack() }) }
-                composable(TEMPLATES_ROUTE, arguments = listOf(fromArgument())) { entry ->
-                    // "from": a new schedule is chosen for the calendar from this day.
-                    val from = entry.arguments?.getString("from").orEmpty()
-                    TemplatesScreen(
-                        container = container,
-                        onBack = backFor(nav, settingsState, "settings/templates"),
-                        onEdit = { nav.navigate("settings/template/$it?from=$from") },
-                        onApply = { nav.navigate("settings/apply/$it?from=$from") },
-                        from = from.toDateOrNull(),
-                    )
-                }
-                composable(
-                    "settings/template/{id}?from={from}",
-                    arguments = listOf(navArgument("id") { type = NavType.LongType }, fromArgument()),
-                ) { entry ->
-                    val from = entry.arguments?.getString("from").orEmpty()
-                    TemplateEditScreen(
-                        container = container,
-                        templateId = entry.arguments?.getLong("id")?.takeIf { it > 0 },
-                        onBack = { nav.popBackStack() },
-                        onSavedApply = { id -> nav.navigate("settings/apply/$id?from=$from") { popUpTo(TEMPLATES_ROUTE) } },
-                    )
-                }
-                composable(
-                    "settings/apply/{id}?from={from}",
-                    arguments = listOf(navArgument("id") { type = NavType.LongType }, fromArgument()),
-                ) { entry ->
-                    ApplyScheduleScreen(
-                        container,
-                        templateId = entry.arguments?.getLong("id") ?: 0L,
-                        from = entry.arguments?.getString("from").toDateOrNull(),
-                        onDone = { nav.popBackStack() },
-                    )
-                }
-                composable("settings/rates") { RatesScreen(container, onBack = { nav.popBackStack() }) }
-                composable("settings/payouts") {
-                    PayoutRulesScreen(container, onBack = { nav.popBackStack() }, onEdit = { nav.navigate("settings/payout/$it") })
-                }
-                composable("settings/payout/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
-                    PayoutRuleEditScreen(container, ruleId = entry.arguments?.getLong("id")?.takeIf { it > 0 }, onBack = { nav.popBackStack() })
-                }
-                composable("settings/absence") { AbsenceRulesScreen(container, settingsState.value ?: AppSettings(), onBack = { nav.popBackStack() }) }
-                composable("settings/notifications") { NotificationSettingsScreen(container, settingsState.value ?: AppSettings(), onBack = { nav.popBackStack() }) }
-                composable("settings/display") {
-                    AppearanceScreen(
-                        container, settingsState.value ?: AppSettings(), onBack = { nav.popBackStack() },
-                        onWindowsMode = { nav.navigate("settings/display/windows") },
-                    )
-                }
-                composable("settings/display/windows") {
-                    WindowsModeScreen(container, settingsState.value ?: AppSettings()) { nav.popBackStack() }
-                }
-                composable("alarm") {
-                    AlarmScreen(
-                        container,
-                        settingsState.value ?: AppSettings(),
-                        onBack = backFor(nav, settingsState, "alarm"),
-                        onEdit = { nav.navigate("alarm/edit/$it") },
-                    )
-                }
-                composable(
-                    "alarm/edit/{id}?date={date}&minute={minute}",
-                    arguments = listOf(
-                        navArgument("id") { type = NavType.LongType },
-                        navArgument("date") {
-                            type = NavType.StringType
-                            defaultValue = ""
-                        },
-                        navArgument("minute") {
-                            type = NavType.IntType
-                            defaultValue = -1
-                        },
-                    ),
-                ) { entry ->
-                    AlarmEditScreen(
-                        container = container,
-                        settings = settingsState.value ?: AppSettings(),
-                        alarmId = entry.arguments?.getLong("id")?.takeIf { it > 0 },
-                        date = entry.arguments?.getString("date").toDateOrNull(),
-                        minute = entry.arguments?.getInt("minute")?.takeIf { it >= 0 },
-                        onDone = { nav.popBackStack() },
-                    )
-                }
-                composable("settings/holidays") { HolidaysScreen(container, settingsState.value ?: AppSettings(), onBack = { nav.popBackStack() }) }
-                composable("settings/backup") { BackupScreen(container, onBack = { nav.popBackStack() }) }
-                composable("settings/security") { SecurityScreen(container, settingsState.value ?: AppSettings(), onBack = { nav.popBackStack() }) }
-                composable("settings/log") { ChangeLogScreen(container, onBack = { nav.popBackStack() }) }
-                composable(
-                    "settings/update?check={check}",
-                    arguments = listOf(
-                        navArgument("check") {
-                            type = NavType.BoolType
-                            defaultValue = false
-                        },
-                    ),
-                ) { entry ->
-                    UpdateScreen(
-                        container,
-                        settingsState.value ?: AppSettings(),
-                        checkAtOnce = entry.arguments?.getBoolean("check") ?: false,
-                        onBack = { nav.popBackStack() },
-                    )
-                }
-            }
-        }
         // The bottom bar handles the navigation bar inset itself.
         Box(Modifier.weight(1f).then(if (showBottomBar) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier)) {
             NavHost(navController = nav, graph = graph)
@@ -485,6 +214,294 @@ private fun AppNavHost(nav: NavHostController, container: AppContainer, settings
                     )
                 }
             }
+        }
+    }
+}
+
+// Read settings inside each destination to keep the graph stable across updates.
+private fun createAppGraph(
+    nav: NavHostController,
+    container: AppContainer,
+    settingsState: State<AppSettings?>,
+): NavGraph {
+    val startDestination = if (settingsState.value?.onboardingDone == true) CALENDAR_ROUTE else "onboarding"
+    return nav.createGraph(startDestination = startDestination) {
+        composable("onboarding") {
+            OnboardingScreen(container, onDone = {
+                nav.navigate("calendar?date=") { popUpTo(nav.graph.id) { inclusive = true } }
+            })
+        }
+        composable(
+            CALENDAR_ROUTE,
+            arguments = listOf(
+                navArgument("date") {
+                    type = NavType.StringType
+                    defaultValue = ""
+                },
+            ),
+        ) { entry ->
+            CalendarScreen(
+                container = container,
+                initialDate = entry.arguments?.getString("date").toDateOrNull(),
+                onConfirmShift = { nav.navigate("confirm/$it") },
+                onEditShift = { nav.navigate("shift/edit/$it") },
+                onNewShift = { date, extra -> nav.navigate("shift/new?date=$date&extra=$extra") },
+                onNewAbsence = { type, date -> nav.navigate("absence/new?type=${type.name}&start=$date") },
+                onOpenAbsence = { nav.navigate("absence/$it") },
+                onOpenUnconfirmed = { nav.navigate("unconfirmed") },
+                onOpenFinance = { navigateTopLevel(nav, "finance") },
+                onSearch = { nav.navigate("search") },
+                onSetupSchedule = { nav.navigate("settings/templates") },
+                onEditAlarm = { nav.navigate("alarm/edit/$it") },
+                onAddAlarm = { date, minute -> nav.navigate("alarm/edit/0?date=$date&minute=$minute") },
+                onOpenPayout = { key -> nav.navigate("payment/new?key=$key") },
+                onNewScheduleFrom = { date -> nav.navigate("settings/templates?from=$date") },
+            )
+        }
+        composable(
+            "shift/new?date={date}&extra={extra}",
+            arguments = listOf(
+                navArgument("date") {
+                    type = NavType.StringType
+                    defaultValue = ""
+                },
+                navArgument("extra") {
+                    type = NavType.BoolType
+                    defaultValue = false
+                },
+            ),
+        ) { entry ->
+            ShiftEditScreen(
+                container = container,
+                shiftId = null,
+                date = entry.arguments?.getString("date").toDateOrNull() ?: container.clock.today(),
+                extra = entry.arguments?.getBoolean("extra") ?: false,
+                onDone = { nav.popBackStack() },
+            )
+        }
+        composable("shift/edit/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
+            ShiftEditScreen(
+                container = container,
+                shiftId = entry.arguments?.getLong("id"),
+                date = container.clock.today(),
+                extra = false,
+                onDone = { nav.popBackStack() },
+            )
+        }
+        composable("confirm/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
+            ConfirmShiftScreen(
+                container = container,
+                shiftId = entry.arguments?.getLong("id") ?: 0L,
+                onEdit = { nav.navigate("shift/edit/$it") },
+                onDone = { nav.popBackStack() },
+            )
+        }
+        composable("unconfirmed") {
+            UnconfirmedScreen(container, onOpen = { nav.navigate("confirm/$it") }, onBack = backFor(nav, settingsState, "unconfirmed"))
+        }
+        composable(
+            "absence/new?type={type}&start={start}",
+            arguments = listOf(
+                navArgument("type") {
+                    type = NavType.StringType
+                    defaultValue = AbsenceType.VACATION.name
+                },
+                navArgument("start") {
+                    type = NavType.StringType
+                    defaultValue = ""
+                },
+            ),
+        ) { entry ->
+            val type = runCatching { AbsenceType.valueOf(entry.arguments?.getString("type") ?: "") }.getOrDefault(AbsenceType.VACATION)
+            AbsenceEditScreen(
+                container = container,
+                absenceId = null,
+                type = type,
+                start = entry.arguments?.getString("start").toDateOrNull() ?: container.clock.today(),
+                onDone = { nav.popBackStack() },
+            )
+        }
+        composable("absence/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
+            AbsenceEditScreen(
+                container = container,
+                absenceId = entry.arguments?.getLong("id"),
+                type = AbsenceType.VACATION,
+                start = container.clock.today(),
+                onDone = { nav.popBackStack() },
+            )
+        }
+        composable("finance") {
+            FinanceLockGate(container, settingsState.value ?: AppSettings()) {
+                FinanceScreen(
+                    container = container,
+                    onBack = backFor(nav, settingsState, "finance"),
+                    onHistory = { nav.navigate("finance/history") },
+                    onStats = { nav.navigate("finance/stats") },
+                    onPayout = { key -> nav.navigate("payment/new?key=$key") },
+                    onPayment = { id -> nav.navigate("payment/$id") },
+                    onNewPayment = { nav.navigate("payment/new?key=") },
+                    onAccrual = { id -> nav.navigate("accrual/$id") },
+                    onNewAccrual = { nav.navigate("accrual/0") },
+                    onOpenAbsence = { nav.navigate("absence/$it") },
+                    onOpenUnconfirmed = { nav.navigate("unconfirmed") },
+                    onRates = { nav.navigate("settings/rates") },
+                    onPayoutRules = { nav.navigate("settings/payouts") },
+                )
+            }
+        }
+        composable("finance/history") {
+            FinanceLockGate(container, settingsState.value ?: AppSettings()) {
+                HistoryScreen(
+                    container = container,
+                    onBack = backFor(nav, settingsState, "finance/history"),
+                    onShift = { nav.navigate("confirm/$it") },
+                    onPayment = { nav.navigate("payment/$it") },
+                    onAccrual = { nav.navigate("accrual/$it") },
+                    onAbsence = { nav.navigate("absence/$it") },
+                )
+            }
+        }
+        composable("finance/stats") {
+            FinanceLockGate(container, settingsState.value ?: AppSettings()) { StatsScreen(container, onBack = backFor(nav, settingsState, "finance/stats")) }
+        }
+        composable(
+            "payment/new?key={key}",
+            arguments = listOf(
+                navArgument("key") {
+                    type = NavType.StringType
+                    defaultValue = ""
+                },
+            ),
+        ) { entry ->
+            FinanceLockGate(container, settingsState.value ?: AppSettings()) {
+                PaymentEditScreen(container, paymentId = null, payoutKey = entry.arguments?.getString("key").orEmpty(), onDone = { nav.popBackStack() })
+            }
+        }
+        composable("payment/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
+            FinanceLockGate(container, settingsState.value ?: AppSettings()) {
+                PaymentEditScreen(container, paymentId = entry.arguments?.getLong("id"), payoutKey = "", onDone = { nav.popBackStack() })
+            }
+        }
+        composable("accrual/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
+            AccrualEditScreen(container, accrualId = entry.arguments?.getLong("id")?.takeIf { it > 0 }, onDone = { nav.popBackStack() })
+        }
+        composable("search") {
+            SearchScreen(
+                container = container,
+                onBack = backFor(nav, settingsState, "search"),
+                onShift = { nav.navigate("confirm/$it") },
+                onDate = { nav.navigate("calendar?date=$it") },
+                onAbsence = { nav.navigate("absence/$it") },
+                onPayment = { nav.navigate("payment/$it") },
+                onAccrual = { nav.navigate("accrual/$it") },
+            )
+        }
+        composable("settings") {
+            SettingsScreen(container, settingsState.value ?: AppSettings(), onNavigate = { nav.navigate(it) })
+        }
+        composable("settings/profile") { ProfileScreen(container, settingsState.value ?: AppSettings(), onBack = { nav.popBackStack() }) }
+        composable(TEMPLATES_ROUTE, arguments = listOf(fromArgument())) { entry ->
+            // "from": a new schedule is chosen for the calendar from this day.
+            val from = entry.arguments?.getString("from").orEmpty()
+            TemplatesScreen(
+                container = container,
+                onBack = backFor(nav, settingsState, "settings/templates"),
+                onEdit = { nav.navigate("settings/template/$it?from=$from") },
+                onApply = { nav.navigate("settings/apply/$it?from=$from") },
+                from = from.toDateOrNull(),
+            )
+        }
+        composable(
+            "settings/template/{id}?from={from}",
+            arguments = listOf(navArgument("id") { type = NavType.LongType }, fromArgument()),
+        ) { entry ->
+            val from = entry.arguments?.getString("from").orEmpty()
+            TemplateEditScreen(
+                container = container,
+                templateId = entry.arguments?.getLong("id")?.takeIf { it > 0 },
+                onBack = { nav.popBackStack() },
+                onSavedApply = { id -> nav.navigate("settings/apply/$id?from=$from") { popUpTo(TEMPLATES_ROUTE) } },
+            )
+        }
+        composable(
+            "settings/apply/{id}?from={from}",
+            arguments = listOf(navArgument("id") { type = NavType.LongType }, fromArgument()),
+        ) { entry ->
+            ApplyScheduleScreen(
+                container,
+                templateId = entry.arguments?.getLong("id") ?: 0L,
+                from = entry.arguments?.getString("from").toDateOrNull(),
+                onDone = { nav.popBackStack() },
+            )
+        }
+        composable("settings/rates") { RatesScreen(container, onBack = { nav.popBackStack() }) }
+        composable("settings/payouts") {
+            PayoutRulesScreen(container, onBack = { nav.popBackStack() }, onEdit = { nav.navigate("settings/payout/$it") })
+        }
+        composable("settings/payout/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
+            PayoutRuleEditScreen(container, ruleId = entry.arguments?.getLong("id")?.takeIf { it > 0 }, onBack = { nav.popBackStack() })
+        }
+        composable("settings/absence") { AbsenceRulesScreen(container, settingsState.value ?: AppSettings(), onBack = { nav.popBackStack() }) }
+        composable("settings/notifications") { NotificationSettingsScreen(container, settingsState.value ?: AppSettings(), onBack = { nav.popBackStack() }) }
+        composable("settings/display") {
+            AppearanceScreen(
+                container, settingsState.value ?: AppSettings(), onBack = { nav.popBackStack() },
+                onWindowsMode = { nav.navigate("settings/display/windows") },
+            )
+        }
+        composable("settings/display/windows") {
+            WindowsModeScreen(container, settingsState.value ?: AppSettings()) { nav.popBackStack() }
+        }
+        composable("alarm") {
+            AlarmScreen(
+                container,
+                settingsState.value ?: AppSettings(),
+                onBack = backFor(nav, settingsState, "alarm"),
+                onEdit = { nav.navigate("alarm/edit/$it") },
+            )
+        }
+        composable(
+            "alarm/edit/{id}?date={date}&minute={minute}",
+            arguments = listOf(
+                navArgument("id") { type = NavType.LongType },
+                navArgument("date") {
+                    type = NavType.StringType
+                    defaultValue = ""
+                },
+                navArgument("minute") {
+                    type = NavType.IntType
+                    defaultValue = -1
+                },
+            ),
+        ) { entry ->
+            AlarmEditScreen(
+                container = container,
+                settings = settingsState.value ?: AppSettings(),
+                alarmId = entry.arguments?.getLong("id")?.takeIf { it > 0 },
+                date = entry.arguments?.getString("date").toDateOrNull(),
+                minute = entry.arguments?.getInt("minute")?.takeIf { it >= 0 },
+                onDone = { nav.popBackStack() },
+            )
+        }
+        composable("settings/holidays") { HolidaysScreen(container, settingsState.value ?: AppSettings(), onBack = { nav.popBackStack() }) }
+        composable("settings/backup") { BackupScreen(container, onBack = { nav.popBackStack() }) }
+        composable("settings/security") { SecurityScreen(container, settingsState.value ?: AppSettings(), onBack = { nav.popBackStack() }) }
+        composable("settings/log") { ChangeLogScreen(container, onBack = { nav.popBackStack() }) }
+        composable(
+            "settings/update?check={check}",
+            arguments = listOf(
+                navArgument("check") {
+                    type = NavType.BoolType
+                    defaultValue = false
+                },
+            ),
+        ) { entry ->
+            UpdateScreen(
+                container,
+                settingsState.value ?: AppSettings(),
+                checkAtOnce = entry.arguments?.getBoolean("check") ?: false,
+                onBack = { nav.popBackStack() },
+            )
         }
     }
 }
