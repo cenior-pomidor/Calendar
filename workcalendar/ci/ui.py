@@ -169,11 +169,14 @@ def cmd_hide_keyboard():
         time.sleep(1)
 
 
-def swipe_up():
+def swipe_up(use_margin=False):
     size = adb("shell", "wm", "size").stdout
     m = re.search(r"(\d+)x(\d+)", size)
     w, h = (int(m.group(1)), int(m.group(2))) if m else (1080, 2400)
-    adb("shell", "input", "swipe", str(w // 2), str(h * 7 // 10), str(w // 2), str(h * 3 // 10), "400")
+    # A multiline field can consume the same gesture repeatedly. The form's
+    # horizontal padding belongs to the scroll container, outside the fields.
+    x = str(w // 28 if use_margin else w // 2)
+    adb("shell", "input", "swipe", x, str(h * 7 // 10), x, str(h * 3 // 10), "600" if use_margin else "400")
     time.sleep(1)
 
 
@@ -189,10 +192,12 @@ def cmd_tap(text, exact="0", scroll="1", attempts=None):
             time.sleep(1.2)
             return
         if scroll == "1":
-            swipe_up()
+            swipe_up(use_margin=attempt % 2 == 1)
         else:
             time.sleep(1.5)
     print(f"!! element not found: {text}")
+    cmd_dump("missing-tap")
+    sys.exit(5)
 
 
 def cmd_tap_until(text, expect, attempts="4"):
