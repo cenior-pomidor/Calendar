@@ -1,1 +1,15 @@
-[]
+[
+  {
+    "tag_name": "workcalendar-v1.7.0-beta.1",
+    "prerelease": true,
+    "body": "## Рабочий календарь 1.7.0-beta.1\n\n### Что нового\n\n- Добавлена тема Windows с рельефными кнопками, синими заголовками окон, пиксельными значками и шрифтом Wine Tahoma.\n- В разделе «Настройки → Оформление» выберите Windows. Откройте «Режим Windows», чтобы посмотреть и выбрать светлый или тёмный вариант. Выбор сохраняется.\n- В Windows шрифт и палитра заданы темой. При возврате к обычному оформлению восстанавливаются ваши настройки.\n\n### Установка\n\nСкачайте `WorkCalendar-1.7.0-beta.1.apk`. Приложение «Календарь · Бета» устанавливается рядом со стабильной версией. У него отдельные данные и свой канал обновлений. Чтобы перенести график из основной версии, создайте в ней резервную копию и восстановите её в бете.\n",
+    "html_url": "https://github.com/cenior-pomidor/Calendar/releases/tag/workcalendar-v1.7.0-beta.1",
+    "assets": [
+      {
+        "name": "WorkCalendar-1.7.0-beta.1.apk",
+        "size": 4426110,
+        "browser_download_url": "https://github.com/cenior-pomidor/Calendar/releases/download/workcalendar-v1.7.0-beta.1/WorkCalendar-1.7.0-beta.1.apk"
+      }
+    ]
+  }
+]
