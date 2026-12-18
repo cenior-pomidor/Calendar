@@ -57,7 +57,7 @@ internal val LightWindows = WindowsPalette(false)
 internal val DarkWindows = WindowsPalette(true)
 private val square = RoundedCornerShape(0.dp)
 internal val WindowsShapes = Shapes(square, square, square, square, square)
-internal val WindowsFont = FontFamily(Font(R.font.windows_pixeloid_mono))
+internal val WindowsFont = FontFamily(Font(R.font.windows_ark_pixel))
 
 private fun face(size: Int, line: Int, bold: Boolean = false) = TextStyle(
     fontFamily = WindowsFont,

@@ -1,6 +1,6 @@
-Pixeloid Mono
-© 2020-2025 GGBotNet. All Rights Reserved.
-https://ggbot.net
+Ark Pixel 12px Mono ko (2026.11.10)
+Copyright (c) 2021, TakWolf (https://takwolf.com)
+https://github.com/TakWolf/ark-pixel-font
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
