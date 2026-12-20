@@ -1,5 +1,18 @@
 [
   {
+    "tag_name": "workcalendar-v1.7.0-beta.4",
+    "prerelease": true,
+    "body": "**[Скачать WorkCalendar-1.7.0-beta.4.apk](https://raw.githubusercontent.com/cenior-pomidor/Calendar/5be25f420c264c1beda6dd8bef8f13a7eec46e3d/downloads/WorkCalendar-1.7.0-beta.4.apk)** · Android 8.0 и новее · 5,4 МБ\n\n## Рабочий календарь 1.7.0-beta.4\n\n### Что нового\n\n- В обоих режимах темы Windows заголовок и содержимое каждой страницы объединены в одно окно. При прокрутке заголовок остаётся на месте.\n- Сводка, выбор месяца, календарная сетка и сведения о дне расположены на общей панели. Нижнее меню осталось за рамкой окна.\n\n### Установка\n\nУстановите `WorkCalendar-1.7.0-beta.4.apk` поверх «Календарь · Бета». У стабильной версии отдельные данные и свой канал обновлений.\n\nSHA-256 `7157738dd091ddb95596e9781e8f58cfefcd0946b7f53136f26c8106f772aad8`",
+    "html_url": "https://github.com/cenior-pomidor/Calendar/releases/tag/workcalendar-v1.7.0-beta.4",
+    "assets": [
+      {
+        "name": "WorkCalendar-1.7.0-beta.4.apk",
+        "size": 5602649,
+        "browser_download_url": "https://raw.githubusercontent.com/cenior-pomidor/Calendar/5be25f420c264c1beda6dd8bef8f13a7eec46e3d/downloads/WorkCalendar-1.7.0-beta.4.apk"
+      }
+    ]
+  },
+  {
     "tag_name": "workcalendar-v1.7.0-beta.3",
     "prerelease": true,
     "body": "## Рабочий календарь 1.7.0-beta.3\n\n### Что нового\n\n- В светлом и тёмном вариантах Windows теперь используется пиксельный шрифт Ark Pixel 12px Mono с кириллицей.\n- При нажатии кнопки утапливаются и возвращаются в исходное положение. Эффект работает и в нижнем меню, календаре и настройках.\n- У «Отметки часов» появился значок табеля с зелёной галочкой. Будильник сохранил красные звонки.\n\n### Установка\n\nУстановите `WorkCalendar-1.7.0-beta.3.apk` поверх «Календарь · Бета». У стабильной версии отдельные данные и свой канал обновлений.\n",
