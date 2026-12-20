@@ -17,8 +17,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,8 +44,7 @@ import io.github.ceniorpomidor.workcalendar.ui.windows.Button
 import io.github.ceniorpomidor.workcalendar.ui.windows.FilledTonalButton
 import io.github.ceniorpomidor.workcalendar.ui.windows.Icon
 import io.github.ceniorpomidor.workcalendar.ui.windows.LocalWindows
-import io.github.ceniorpomidor.workcalendar.ui.windows.desktop
-import io.github.ceniorpomidor.workcalendar.ui.windows.windowFrame
+import io.github.ceniorpomidor.workcalendar.ui.windows.StandaloneScreen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
@@ -108,18 +108,19 @@ private fun AlarmContent(alarm: RingingAlarm, now: () -> LocalDateTime, onSnooze
             delay(1_000)
         }
     }
-    Surface(Modifier.fillMaxSize().desktop(LocalWindows.current).then(
-        if (LocalWindows.current != null) Modifier.padding(12.dp).windowFrame() else Modifier,
-    ), color = MaterialTheme.colorScheme.surface) {
+    val windows = LocalWindows.current
+    StandaloneScreen("Будильник", AppIcons.Alarm) {
         Column(
             Modifier
                 .fillMaxSize()
                 .safeDrawingPadding()
-                .padding(24.dp),
+                .then(if (windows == null) Modifier.padding(24.dp) else Modifier),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Column(Modifier.padding(top = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            val info = if (windows == null) Modifier.padding(top = 48.dp)
+            else Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp)
+            Column(info, horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(AppIcons.Alarm, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(48.dp))
                 Spacer(Modifier.height(16.dp))
                 Text(Formats.time(time), fontSize = 80.sp, fontWeight = FontWeight.Light)
@@ -130,7 +131,7 @@ private fun AlarmContent(alarm: RingingAlarm, now: () -> LocalDateTime, onSnooze
                     Text(alarm.text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                 }
             }
-            Column(Modifier.fillMaxWidth().padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = if (windows == null) 0.dp else 12.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 FilledTonalButton(onClick = onSnooze, modifier = Modifier.fillMaxWidth().height(64.dp)) {
                     Icon(AppIcons.Snooze, contentDescription = null)
                     Spacer(Modifier.width(8.dp))

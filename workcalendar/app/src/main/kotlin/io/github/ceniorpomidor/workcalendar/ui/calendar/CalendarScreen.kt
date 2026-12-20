@@ -18,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -72,7 +73,7 @@ import io.github.ceniorpomidor.workcalendar.ui.windows.Icon
 import io.github.ceniorpomidor.workcalendar.ui.windows.IconButton
 import io.github.ceniorpomidor.workcalendar.ui.windows.WindowHeader
 import io.github.ceniorpomidor.workcalendar.ui.windows.bevel
-import io.github.ceniorpomidor.workcalendar.ui.windows.floatingWindow
+import io.github.ceniorpomidor.workcalendar.ui.windows.desktopWindow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -203,6 +204,7 @@ fun CalendarScreen(
 
     val style = calendarStyle(state.settings.calendar)
     Scaffold(
+        modifier = Modifier.desktopWindow(style.windows),
         containerColor = style.background,
         contentColor = style.ink,
         topBar = {
@@ -253,12 +255,12 @@ fun CalendarScreen(
             MonthSummaryRow(state.summaries[visibleMonth], style, onOpenFinance)
         }
         val windows = style.windows
+        val gutter = if (windows == null) 12.dp else 3.dp
         val controlsHeight = if (windows == null) 0.dp else 50.dp
         val calendar: @Composable (Dp) -> Unit = { cellHeight ->
             if (windows != null) {
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(46.dp)
-                        .background(windows.face).bevel(windows).padding(horizontal = 3.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = gutter).height(46.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(onClick = { scope.launch { calendarState.animateScrollToMonth(visibleMonth.minusMonths(1)) } }) {
@@ -275,7 +277,7 @@ fun CalendarScreen(
                     }
                 }
             }
-            Column(Modifier.padding(horizontal = 12.dp).calendarSheet(style, textured = true)) {
+            Column(Modifier.padding(horizontal = gutter).calendarSheet(style, textured = true)) {
                 WeekHeader(daysOfWeek(firstDayOfWeek), style)
                 HorizontalCalendar(
                     state = calendarState,
@@ -302,8 +304,7 @@ fun CalendarScreen(
                 )
             }
         }
-        // The day panel takes the space under the calendar and never scrolls: the calendar does not
-        // move while months are swiped, and everything about the day is seen at once.
+        // The day panel takes the space left by the six weeks of the visible month.
         val details: @Composable (Modifier) -> Unit = { modifier ->
             DayPanel(
                 info = dayInfo,
@@ -329,18 +330,32 @@ fun CalendarScreen(
                     fontSize = 16.sp,
                     fontFamily = calendarFontFamily(CalendarFont.STANDARD),
                 ),
-                modifier = modifier.padding(horizontal = 12.dp).padding(top = 6.dp, bottom = 4.dp).calendarSheet(style),
+                modifier = modifier.padding(horizontal = gutter).padding(top = 6.dp, bottom = 4.dp).calendarSheet(style),
             )
         }
 
         BoxWithConstraints(Modifier.fillMaxSize().padding(padding).calendarBackdrop(style)) {
-            if (maxWidth > maxHeight) {
+            val summaryHeight = when {
+                !showSummary -> 0.dp
+                windows != null -> WINDOW_SUMMARY_HEIGHT
+                else -> SUMMARY_ROW_HEIGHT
+            }
+            val panelHeight = if (windows != null) 156.dp else MIN_PANEL_HEIGHT
+            val landscape = maxWidth > maxHeight
+            val gridHeight = WEEK_HEADER_HEIGHT + controlsHeight + MIN_CELL_HEIGHT * 6
+            val minHeight = if (landscape) maxOf(gridHeight + 8.dp, summaryHeight + panelHeight)
+                else gridHeight + summaryHeight + panelHeight
+            // Keep the frame and title fixed even in a very short split-screen window.
+            val body = if (windows != null && maxHeight < minHeight) {
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).height(minHeight)
+            } else Modifier.fillMaxSize()
+            if (landscape) {
                 // Landscape and large screens: the calendar on the left, the day on the right.
                 val calendarWidth = maxWidth * 0.55f
-                val byWidth = (calendarWidth - 24.dp) / 7 * 1.25f
+                val byWidth = (calendarWidth - gutter * 2) / 7 * 1.25f
                 val byHeight = (maxHeight - WEEK_HEADER_HEIGHT - controlsHeight - 8.dp) / 6
-                val cellHeight = minOf(byWidth, byHeight).coerceAtLeast(28.dp)
-                Row(Modifier.fillMaxSize()) {
+                val cellHeight = minOf(byWidth, byHeight).coerceAtLeast(MIN_CELL_HEIGHT)
+                Row(body) {
                     Column(Modifier.width(calendarWidth).padding(top = 4.dp)) { calendar(cellHeight) }
                     Column(Modifier.weight(1f).fillMaxHeight()) {
                         if (showSummary) summaryRow()
@@ -348,12 +363,11 @@ fun CalendarScreen(
                     }
                 }
             } else {
-                val byWidth = (maxWidth - 24.dp) / 7 * 1.25f
-                val summaryHeight = if (showSummary) SUMMARY_ROW_HEIGHT else 0.dp
-                val panelHeight = if (windows != null) 156.dp else MIN_PANEL_HEIGHT
+                val byWidth = (maxWidth - gutter * 2) / 7 * 1.25f
                 val byHeight = (maxHeight - summaryHeight - WEEK_HEADER_HEIGHT - controlsHeight - panelHeight) / 6
-                val cellHeight = minOf(byWidth, byHeight).coerceIn(40.dp, 96.dp)
-                Column(Modifier.fillMaxSize()) {
+                val minCell = if (windows == null) 40.dp else MIN_CELL_HEIGHT
+                val cellHeight = minOf(byWidth, byHeight).coerceIn(minCell, 96.dp)
+                Column(body) {
                     if (showSummary) summaryRow()
                     calendar(cellHeight)
                     details(Modifier.weight(1f))
@@ -416,6 +430,8 @@ private const val DEFAULT_ALARM_MINUTE = 7 * 60
 
 /** Approximate height of the summary row, used to size the calendar cells. */
 private val SUMMARY_ROW_HEIGHT = 64.dp
+private val WINDOW_SUMMARY_HEIGHT = 54.dp
+private val MIN_CELL_HEIGHT = 28.dp
 
 /** Space kept for the day panel under the calendar in portrait. */
 private val MIN_PANEL_HEIGHT = 184.dp
@@ -454,8 +470,8 @@ private fun MonthSummaryRow(summary: PeriodSummary?, style: CalendarStyle, onCli
     val w = style.windows
     if (w != null) {
         Row(
-            Modifier.fillMaxWidth().height(SUMMARY_ROW_HEIGHT).padding(horizontal = 12.dp, vertical = 5.dp)
-                .floatingWindow().background(w.face).bevel(w).clickable(onClick = onClick).padding(4.dp),
+            Modifier.fillMaxWidth().height(WINDOW_SUMMARY_HEIGHT).padding(horizontal = 3.dp, vertical = 5.dp)
+                .clickable(onClick = onClick),
             horizontalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             val entries = listOf(

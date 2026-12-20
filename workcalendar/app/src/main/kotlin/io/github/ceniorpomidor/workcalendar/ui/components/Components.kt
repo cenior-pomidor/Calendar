@@ -52,7 +52,7 @@ import io.github.ceniorpomidor.workcalendar.ui.windows.LocalWindows
 import io.github.ceniorpomidor.workcalendar.ui.windows.Switch
 import io.github.ceniorpomidor.workcalendar.ui.windows.TextButton
 import io.github.ceniorpomidor.workcalendar.ui.windows.WindowHeader
-import io.github.ceniorpomidor.workcalendar.ui.windows.desktop
+import io.github.ceniorpomidor.workcalendar.ui.windows.desktopWindow
 import io.github.ceniorpomidor.workcalendar.ui.windows.windowFrame
 import io.github.ceniorpomidor.workcalendar.ui.windows.windowShape
 import kotlinx.coroutines.CoroutineScope
@@ -105,8 +105,8 @@ fun SubScreen(
     val w = LocalWindows.current
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection).desktop(w),
-        containerColor = if (w == null) MaterialTheme.colorScheme.background else Color.Transparent,
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection).desktopWindow(w),
+        containerColor = MaterialTheme.colorScheme.background,
         contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             if (w != null) WindowHeader(title, onBack, windowIcon, actions) else TopAppBar(
@@ -130,6 +130,7 @@ fun SubScreen(
 /** Scrollable column for forms and settings. */
 @Composable
 fun ScrollColumn(padding: PaddingValues, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val windows = LocalWindows.current != null
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -137,8 +138,8 @@ fun ScrollColumn(padding: PaddingValues, modifier: Modifier = Modifier, content:
             .consumeWindowInsets(padding)
             .imePadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(horizontal = if (windows) 6.dp else 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(if (windows) 8.dp else 12.dp),
         content = content,
     )
 }

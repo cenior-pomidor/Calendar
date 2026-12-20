@@ -32,8 +32,6 @@ import io.github.ceniorpomidor.workcalendar.ui.windows.LocalWindows
 import io.github.ceniorpomidor.workcalendar.ui.windows.WindowsFont
 import io.github.ceniorpomidor.workcalendar.ui.windows.WindowsPalette
 import io.github.ceniorpomidor.workcalendar.ui.windows.bevel
-import io.github.ceniorpomidor.workcalendar.ui.windows.desktop
-import io.github.ceniorpomidor.workcalendar.ui.windows.floatingWindow
 import java.time.DayOfWeek
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -77,7 +75,7 @@ internal data class CalendarStyle(
 internal fun calendarStyle(settings: CalendarSettings): CalendarStyle {
     LocalWindows.current?.let { w ->
         val title = MaterialTheme.typography.titleLarge.copy(lineHeight = androidx.compose.ui.unit.TextUnit.Unspecified)
-        return CalendarStyle(false, false, w.desktop, w.glass, w.well, w.text, w.link, title, w)
+        return CalendarStyle(false, false, w.face, w.face, w.well, w.text, w.link, title, w)
     }
     val context = LocalContext.current
     val imported = settings.importedFonts.firstOrNull {
@@ -95,12 +93,12 @@ internal fun calendarStyle(settings: CalendarSettings): CalendarStyle {
 }
 
 internal fun Modifier.calendarBackdrop(style: CalendarStyle): Modifier =
-    if (style.windows != null) desktop(style.windows) else background(Brush.verticalGradient(listOf(style.background, style.backgroundEnd)))
+    if (style.windows != null) this else background(Brush.verticalGradient(listOf(style.background, style.backgroundEnd)))
 
 internal fun Modifier.calendarSheet(style: CalendarStyle, textured: Boolean = false): Modifier {
     style.windows?.let { w ->
         return if (textured) background(w.well).bevel(w, inset = true).padding(2.dp)
-        else floatingWindow().background(w.face).bevel(w).padding(2.dp)
+        else bevel(w, inset = true).padding(2.dp)
     }
     val shape = RoundedCornerShape(12.dp)
     return clip(shape).background(style.paper).border(1.dp, style.rule, shape)

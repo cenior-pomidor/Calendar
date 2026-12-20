@@ -3,9 +3,11 @@ package io.github.ceniorpomidor.workcalendar.ui.navigation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.NavigationBar
@@ -190,8 +192,10 @@ private fun AppNavHost(
     }
 
     Column(Modifier.fillMaxSize()) {
-        // The bottom bar handles the navigation bar inset itself.
-        Box(Modifier.weight(1f).then(if (showBottomBar) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier)) {
+        // A taskbar below the window does not protect its sides from landscape system bars.
+        val bars = WindowInsets.navigationBars
+        val covered = if (LocalWindows.current == null) bars else bars.only(WindowInsetsSides.Bottom)
+        Box(Modifier.weight(1f).then(if (showBottomBar) Modifier.consumeWindowInsets(covered) else Modifier)) {
             NavHost(navController = nav, graph = graph)
         }
         if (showBottomBar) {

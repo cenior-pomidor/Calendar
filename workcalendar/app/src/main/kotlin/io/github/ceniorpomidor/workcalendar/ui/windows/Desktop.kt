@@ -6,25 +6,24 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -60,14 +59,24 @@ internal fun Modifier.bevel(w: WindowsPalette, inset: Boolean = false) = drawWit
 @Composable
 internal fun Modifier.windowFrame(inset: Boolean = false): Modifier {
     val w = LocalWindows.current ?: return this
-    return if (inset) bevel(w, true) else floatingWindow().bevel(w)
+    return bevel(w, inset)
 }
 
 @Composable
 internal fun windowShape(otherwise: Shape) = if (LocalWindows.current == null) otherwise else RectangleShape
 
+/**
+ * Frame the entire destination, including its pinned title and scrolling client area.
+ * Insets are consumed before the frame, so neither the taskbar nor the keyboard is inside it.
+ */
+internal fun Modifier.desktopWindow(w: WindowsPalette?): Modifier {
+    if (w == null) return this
+    return desktop(w).safeDrawingPadding().padding(horizontal = 5.dp, vertical = 4.dp)
+        .floatingWindow().background(w.face).bevel(w).padding(3.dp).clipToBounds()
+}
+
 /** Soft cast shadow beneath the hard, two-tone lip of the floating windows. */
-internal fun Modifier.floatingWindow() = drawWithCache {
+private fun Modifier.floatingWindow() = drawWithCache {
     val pixel = 1.dp.toPx()
     onDrawBehind {
         for (i in 1..5) {
@@ -78,7 +87,7 @@ internal fun Modifier.floatingWindow() = drawWithCache {
 }
 
 /** A thin ruled desktop with a folded translucent sheet. Cached until size or scheme changes. */
-internal fun Modifier.desktop(w: WindowsPalette?) = if (w == null) this else drawWithCache {
+internal fun Modifier.desktop(w: WindowsPalette) = drawWithCache {
     val ground = Brush.linearGradient(listOf(w.desktop, w.glass, w.desktop))
     val cell = 15.dp.toPx()
     val grid = Path().apply {
@@ -138,24 +147,30 @@ internal fun TitleStrip(
 @Composable
 internal fun WindowHeader(
     title: String,
-    onBack: (() -> Unit)?,
+    onBack: (() -> Unit)? = null,
     icon: ImageVector = AppIcons.Settings,
-    actions: @Composable RowScope.() -> Unit,
+    actions: @Composable RowScope.() -> Unit = {},
 ) {
-    val w = requireNotNull(LocalWindows.current)
-    Column(
-        Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
-            .padding(start = 6.dp, end = 6.dp, top = 5.dp).floatingWindow().background(w.face).bevel(w).padding(3.dp),
-    ) {
-        TitleStrip(onBack = onBack, actions = actions) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(icon, null, Modifier.size(21.dp))
-                Spacer(Modifier.width(6.dp))
-                BasicText(
-                    title, style = MaterialTheme.typography.titleMedium.copy(color = Color.White),
-                    maxLines = 2, autoSize = TextAutoSize.StepBased(11.sp, 15.sp, 1.sp),
-                )
-            }
+    TitleStrip(onBack = onBack, actions = actions) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, Modifier.size(21.dp))
+            Spacer(Modifier.width(6.dp))
+            BasicText(
+                title, style = MaterialTheme.typography.titleMedium.copy(color = Color.White),
+                maxLines = 2, autoSize = TextAutoSize.StepBased(11.sp, 15.sp, 1.sp),
+            )
+        }
+    }
+}
+
+/** For full-screen activities and flows without a Scaffold or a taskbar. */
+@Composable
+internal fun StandaloneScreen(title: String, icon: ImageVector, content: @Composable () -> Unit) {
+    val w = LocalWindows.current
+    Surface(Modifier.fillMaxSize().desktopWindow(w)) {
+        Column(Modifier.fillMaxSize()) {
+            if (w != null) WindowHeader(title, icon = icon)
+            content()
         }
     }
 }

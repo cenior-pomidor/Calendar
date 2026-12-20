@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.provider.CalendarContract
 import android.widget.Toast
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -51,6 +53,8 @@ import io.github.ceniorpomidor.workcalendar.ui.windows.Icon
 import io.github.ceniorpomidor.workcalendar.ui.windows.LocalWindows
 import io.github.ceniorpomidor.workcalendar.ui.windows.TextButton
 import io.github.ceniorpomidor.workcalendar.ui.windows.TitleStrip
+import io.github.ceniorpomidor.workcalendar.ui.windows.bevel
+import io.github.ceniorpomidor.workcalendar.ui.windows.windowShape
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -137,12 +141,19 @@ private fun EditSheet(
         onDismiss()
         action()
     }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    val windows = LocalWindows.current
+    val title = "Изменить · ${Formats.dayTitle(date)}"
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        shape = windowShape(BottomSheetDefaults.ExpandedShape),
+        modifier = if (windows == null) Modifier else Modifier.background(windows.face).bevel(windows).padding(3.dp),
+        dragHandle = if (windows == null) ({ BottomSheetDefaults.DragHandle() }) else null,
+    ) {
+        if (windows != null) TitleStrip(onBack = onDismiss) { Text(title) }
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 12.dp)) {
-            if (LocalWindows.current != null) {
-                TitleStrip(onBack = onDismiss) { Text("Изменить · ${Formats.dayTitle(date)}") }
-            } else Text(
-                "Изменить · ${Formats.dayTitle(date)}",
+            if (windows == null) Text(
+                title,
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
             )

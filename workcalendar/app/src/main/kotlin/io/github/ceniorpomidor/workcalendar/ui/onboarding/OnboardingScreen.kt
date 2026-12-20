@@ -20,7 +20,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -56,11 +55,9 @@ import io.github.ceniorpomidor.workcalendar.ui.theme.AppIcons
 import io.github.ceniorpomidor.workcalendar.ui.windows.Button
 import io.github.ceniorpomidor.workcalendar.ui.windows.FilterChip
 import io.github.ceniorpomidor.workcalendar.ui.windows.Icon
-import io.github.ceniorpomidor.workcalendar.ui.windows.LocalWindows
 import io.github.ceniorpomidor.workcalendar.ui.windows.OutlinedButton
 import io.github.ceniorpomidor.workcalendar.ui.windows.TextButton
-import io.github.ceniorpomidor.workcalendar.ui.windows.desktop
-import io.github.ceniorpomidor.workcalendar.ui.windows.windowFrame
+import io.github.ceniorpomidor.workcalendar.ui.windows.StandaloneScreen
 import java.time.LocalDate
 
 private const val STEPS = 5
@@ -136,9 +133,7 @@ fun OnboardingScreen(container: AppContainer, onDone: () -> Unit) {
         }
     }
 
-    Surface(Modifier.fillMaxSize().desktop(LocalWindows.current).then(
-        if (LocalWindows.current != null) Modifier.padding(12.dp).windowFrame() else Modifier,
-    )) {
+    StandaloneScreen("Начальная настройка", AppIcons.CalendarMonth) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding().padding(16.dp)) {
             LinearProgressIndicator(progress = { (step + 1f) / STEPS }, modifier = Modifier.fillMaxWidth())
             Column(
