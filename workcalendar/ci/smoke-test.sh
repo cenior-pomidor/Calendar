@@ -3,7 +3,7 @@
 # Prints UI texts of every screen and small inline screenshots of key screens to the log.
 set -u
 APK=$(ls "$1"/*.apk | head -1)
-export PKG=io.github.ceniorpomidor.workcalendar.preview
+export PKG=io.github.ceniorpomidor.workcalendar
 UI="python3 workcalendar/ci/ui.py"
 export SMOKE_OUT=smoke
 mkdir -p smoke

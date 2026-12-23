@@ -10,7 +10,7 @@ import time
 import xml.etree.ElementTree as ET
 
 OUT = os.environ.get("SMOKE_OUT", "smoke")
-PKG = os.environ.get("PKG", "io.github.ceniorpomidor.workcalendar.preview")
+PKG = os.environ.get("PKG", "io.github.ceniorpomidor.workcalendar")
 
 
 def adb(*args, check=False):

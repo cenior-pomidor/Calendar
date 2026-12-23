@@ -169,7 +169,7 @@ class AppUpdater(private val context: Context, private val settings: SettingsRep
 
     companion object {
         const val RELEASES_PAGE = "https://github.com/cenior-pomidor/Calendar/releases"
-        private const val FEED_URL = "https://raw.githubusercontent.com/cenior-pomidor/Calendar/calendar-updates/feeds/beta.json"
+        private const val FEED_URL = "https://raw.githubusercontent.com/cenior-pomidor/Calendar/calendar-updates/feeds/stable.json"
         private const val RELEASES_URL = "https://api.github.com/repos/cenior-pomidor/Calendar/releases?per_page=20"
         private const val APK_TYPE = "application/vnd.android.package-archive"
         private const val PREFS = "updates"

@@ -14,11 +14,11 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "io.github.ceniorpomidor.workcalendar.preview"
+        applicationId = "io.github.ceniorpomidor.workcalendar"
         minSdk = 26
         targetSdk = 36
-        versionCode = 17
-        versionName = "1.7.0-beta.5"
+        versionCode = 18
+        versionName = "1.7.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
