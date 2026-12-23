@@ -1,5 +1,18 @@
 [
   {
+    "tag_name": "workcalendar-v1.7.1",
+    "prerelease": false,
+    "body": "**[Скачать WorkCalendar-1.7.1.apk](https://raw.githubusercontent.com/cenior-pomidor/Calendar/38aed211645cc52cab7b43104c5f2683f9df8e6a/downloads/WorkCalendar-1.7.1.apk)** · Android 8.0 и новее · 5,4 МБ\n\n## Рабочий календарь 1.7.1\n\n### Что нового\n\n- После переноса смена видна только на новой дате. В карточке дня появилась пометка с предыдущей датой. Личные заметки можно редактировать отдельно.\n- В теме Windows исправлено окно «Изменить». Рамка больше не пересекает пункты меню, а за открытым окном остаётся виден календарь.\n\n### Установка\n\nУстановите `WorkCalendar-1.7.1.apk` поверх стабильной версии «Рабочий календарь».\n\nКонтрольная сумма SHA-256\n\n`2c546556a1ff2529890e37802870604b15b0329255a9a93e65947360e050ca9e`\n",
+    "html_url": "https://github.com/cenior-pomidor/Calendar/releases/tag/workcalendar-v1.7.1",
+    "assets": [
+      {
+        "name": "WorkCalendar-1.7.1.apk",
+        "size": 5602633,
+        "browser_download_url": "https://raw.githubusercontent.com/cenior-pomidor/Calendar/38aed211645cc52cab7b43104c5f2683f9df8e6a/downloads/WorkCalendar-1.7.1.apk"
+      }
+    ]
+  },
+  {
     "tag_name": "workcalendar-v1.7.0",
     "prerelease": false,
     "body": "**[Скачать WorkCalendar-1.7.0.apk](https://raw.githubusercontent.com/cenior-pomidor/Calendar/07174111bfb02004140e95676b014112d51cf180/downloads/WorkCalendar-1.7.0.apk)** · Android 8.0 и новее · 5,4 МБ\n\n## Рабочий календарь 1.7.0\n\n### Что нового\n\n- В «Настройки → Оформление» появилась тема Windows. В подменю «Режим Windows» можно выбрать светлое или тёмное оформление.\n- Все страницы в этой теме оформлены как окна с закреплённым заголовком, пиксельными значками, шрифтом Ark Pixel и анимацией нажатия кнопок.\n- В тёмной Windows запланированные смены выделены синим, подтверждённые часы — зелёным, смены без отмеченных часов — янтарным.\n- В тёмной Windows выплаты видны слева от даты, заметки — справа. Золотая рамка означает ожидаемую выплату, сплошная заливка — внесённую сумму.\n\n### Установка\n\nУстановите `WorkCalendar-1.7.0.apk` поверх стабильной версии «Рабочий календарь». Приложение «Календарь · Бета» установлено отдельно, его данные автоматически не переносятся.\n\nКонтрольная сумма SHA-256\n\n`92e4255f03d17a77ed93ac79c0916bc0f472e203e83a9d78c56a1c96fb4aa7d1`\n",
