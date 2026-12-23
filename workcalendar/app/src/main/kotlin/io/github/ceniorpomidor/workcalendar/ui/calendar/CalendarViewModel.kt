@@ -48,12 +48,14 @@ enum class DayState {
     CONFIRMED,
     MISSED,
     CANCELLED,
-    MOVED,
     EXTRA,
     VACATION,
     SICK,
     OTHER_ABSENCE,
 }
+
+// Keep moved originals for history and schedule generation, outside the two calendar queries.
+internal val Shift.shownOnCalendar: Boolean get() = isVisible && status != ShiftStatus.MOVED
 
 data class DayInfo(
     val date: LocalDate,
@@ -69,7 +71,15 @@ data class DayInfo(
     val hasExtra: Boolean,
     /** Advances and salaries paid on this day. */
     val payouts: List<PayoutInstance> = emptyList(),
-)
+) {
+    // Derived separately so opening or clearing a personal note never edits the transfer history.
+    val transferNotes = shifts.mapNotNull { shift ->
+        shift.movedFromDate?.takeIf { it != date && shift.shownOnCalendar }?.let { from ->
+            val label = if (shifts.size > 1) "Смена ${Formats.time(shift.plannedStart)}" else "Смена"
+            "$label перенесена с ${Formats.date(from)}"
+        }
+    }
+}
 
 data class CalendarUiState(
     val month: YearMonth,
@@ -131,7 +141,7 @@ class CalendarViewModel(private val c: AppContainer) : ViewModel() {
             c.calc.context,
             ticker,
         ) { shifts, absences, notes, calc, now ->
-            val dayShifts = shifts.filter { it.isVisible && it.date == date }.sortedBy { it.plannedStart }
+            val dayShifts = shifts.filter { it.shownOnCalendar && it.date == date }.sortedBy { it.plannedStart }
             dayInfo(date, dayShifts, absences.firstOrNull { date in it.range }, notes.firstOrNull()?.text, calc, now)
         }
     }.flowOn(Dispatchers.Default)
@@ -177,7 +187,7 @@ class CalendarViewModel(private val c: AppContainer) : ViewModel() {
         val shifts = d.shifts
         val absences = d.absences
         val settings = calc.settings
-        val byDate = shifts.filter { it.isVisible }.groupBy { it.date }
+        val byDate = shifts.filter { it.shownOnCalendar }.groupBy { it.date }
         val notesByDate = d.notes.associateBy { it.date }
         val payouts = calc.payouts.between(range.start, range.endInclusive, p.rules, shifts, p.accruals, p.payments, now).groupBy { it.payDate }
         val days = HashMap<LocalDate, DayInfo>()
@@ -207,7 +217,6 @@ class CalendarViewModel(private val c: AppContainer) : ViewModel() {
             ShiftDisplayState.UPCOMING in states -> if (active.all { it.kind == ShiftKind.EXTRA }) DayState.EXTRA else DayState.PLANNED
             ShiftDisplayState.CONFIRMED in states -> DayState.CONFIRMED
             ShiftDisplayState.MISSED in states -> DayState.MISSED
-            shifts.any { it.status == ShiftStatus.MOVED } -> DayState.MOVED
             shifts.any { it.status == ShiftStatus.CANCELLED } -> DayState.CANCELLED
             else -> DayState.OFF
         }
@@ -226,7 +235,6 @@ class CalendarViewModel(private val c: AppContainer) : ViewModel() {
             }
             DayState.MISSED -> lines += "не был"
             DayState.CANCELLED -> lines += "отмена"
-            DayState.MOVED -> shifts.firstOrNull { it.status == ShiftStatus.MOVED }?.movedToDate?.let { lines += "→${Formats.shortDate(it)}" }
             DayState.OFF -> Unit
             else -> {
                 val first = active.firstOrNull()

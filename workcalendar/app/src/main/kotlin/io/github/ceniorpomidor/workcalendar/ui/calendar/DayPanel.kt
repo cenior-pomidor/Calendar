@@ -127,6 +127,13 @@ fun DayPanel(
                 }
             }
             MainLine(info, calc, now, hasSchedule, onOpenAbsence, onSetupSchedule)
+            info?.transferNotes?.forEach { text ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(AppIcons.EditNote, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             info?.payouts?.forEach { payout -> PayoutLine(payout, onClick = { onOpenPayout(payout) }) }
             ExtrasLine(alarms, info?.note, onEditNote)
             if (otherUnconfirmed > 0) {
@@ -199,7 +206,6 @@ private fun MainLine(
             val display = shift.displayState(now)
             val night = LocalWindows.current?.dark == true
             val (bg, fg) = when {
-                night && display == ShiftDisplayState.MOVED -> CalendarMark.MOVED.windowsNight
                 night && display == ShiftDisplayState.UPCOMING && shift.kind == ShiftKind.EXTRA -> CalendarMark.EXTRA.windowsNight
                 else -> display.colors(AppTheme.status)
             }
@@ -209,7 +215,6 @@ private fun MainLine(
                     "${Formats.timeRange(shift.plannedStart, shift.plannedEnd)} · ${Formats.hours((shift.workedMinutes ?: 0).toLong())}" +
                         (pay?.let { " · ${money(it.total)}" } ?: "")
                 }
-                ShiftStatus.MOVED -> shift.movedToDate?.let { "на ${Formats.shortDate(it)}" } ?: Formats.timeRange(shift.plannedStart, shift.plannedEnd)
                 else -> "${Formats.timeRange(shift.plannedStart, shift.plannedEnd)} · ${Formats.hours(shift.plannedPaidMinutes(zone))}"
             }
             val more = (info.shifts.count { it.isActive } - if (shift.isActive) 1 else 0).takeIf { it > 0 }?.let { " +$it" } ?: ""

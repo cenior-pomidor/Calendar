@@ -107,7 +107,6 @@ internal enum class CalendarMark(
     EXTRA("Доп.", "Дополнительная смена", 0xFF685182, 0xFFCCBAE2, 0xFFB8A8CF),
     MISSED("Пропуск", "Смена не состоялась", 0xFF873F37, 0xFFE2A8A0, 0xFFDEA096),
     CANCELLED("Отмена", "Смена отменена", 0xFF5D575F, 0xFFCEC5CF, 0xFFC3B9BF),
-    MOVED("Перенос", "Смена перенесена", 0xFF545682, 0xFFC4C4E2, 0xFFADAFD1),
     VACATION("Отпуск", "Отпуск", 0xFF506133, 0xFFD0D8A7, 0xFFBDCA8B),
     UNPAID("Б/с", "Отпуск за свой счёт", 0xFF735741, 0xFFE1C6AB, 0xFFD3B695),
     SICK("Больн.", "Больничный", 0xFF834963, 0xFFE6B7C8, 0xFFD9A7BF),
@@ -127,7 +126,6 @@ internal enum class CalendarMark(
                 EXTRA -> extra to onExtra
                 MISSED -> missed to onMissed
                 CANCELLED -> cancelled to onCancelled
-                MOVED -> Color(0xFF282E63) to Color(0xFFC7CEFF)
                 VACATION -> vacation to onVacation
                 UNPAID -> Color(0xFF492B20) to Color(0xFFFFC5A3)
                 SICK -> sick to onSick
@@ -151,7 +149,6 @@ internal fun DayInfo?.calendarMark(): CalendarMark? = when (this?.state) {
     DayState.EXTRA -> CalendarMark.EXTRA
     DayState.MISSED -> CalendarMark.MISSED
     DayState.CANCELLED -> CalendarMark.CANCELLED
-    DayState.MOVED -> CalendarMark.MOVED
     DayState.VACATION -> if (absence?.type == AbsenceType.UNPAID) CalendarMark.UNPAID else CalendarMark.VACATION
     DayState.SICK -> CalendarMark.SICK
     DayState.OTHER_ABSENCE -> CalendarMark.ABSENCE
@@ -210,7 +207,8 @@ internal fun DayCell(
     val isToday = day.date == today
     val holiday = showHolidays && info?.specialDayOff == true
     val mark = info.calendarMark()
-    val hasNote = !info?.note.isNullOrBlank()
+    val hasPersonalNote = !info?.note.isNullOrBlank()
+    val hasNote = hasPersonalNote || !info?.transferNotes.isNullOrEmpty()
     val hasExtra = info?.hasExtra == true && mark != CalendarMark.EXTRA
     val payouts = info?.payouts.orEmpty()
     val payout = payouts.takeIf { it.isNotEmpty() }?.let { payments ->
@@ -263,7 +261,8 @@ internal fun DayCell(
                     if (holiday) add(info.holidayName ?: "Праздничный или перенесённый выходной")
                     if (hasExtra) add("Есть дополнительная смена")
                     for (payment in payouts) add(payment.accessibilityLabel())
-                    if (hasNote) add("Есть заметка")
+                    if (hasPersonalNote) add("Есть заметка")
+                    addAll(info?.transferNotes.orEmpty())
                 }
                 if (details.isNotEmpty()) stateDescription = details.joinToString(". ")
             }

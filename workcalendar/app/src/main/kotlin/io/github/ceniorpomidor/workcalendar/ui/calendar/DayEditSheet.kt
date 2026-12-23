@@ -143,14 +143,7 @@ private fun EditSheet(
     }
     val windows = LocalWindows.current
     val title = "Изменить · ${Formats.dayTitle(date)}"
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        shape = windowShape(BottomSheetDefaults.ExpandedShape),
-        modifier = if (windows == null) Modifier else Modifier.background(windows.face).bevel(windows).padding(3.dp),
-        dragHandle = if (windows == null) ({ BottomSheetDefaults.DragHandle() }) else null,
-    ) {
-        if (windows != null) TitleStrip(onBack = onDismiss) { Text(title) }
+    val items: @Composable () -> Unit = {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 12.dp)) {
             if (windows == null) Text(
                 title,
@@ -209,6 +202,22 @@ private fun EditSheet(
             }
             SheetItem(AppIcons.Delete, "Удалить смены с этого дня", "Этот день и все следующие: график перестанет действовать", destructive = true) {
                 onDialog(DayDialog.STOP)
+            }
+        }
+    }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        shape = windowShape(BottomSheetDefaults.ExpandedShape),
+        dragHandle = if (windows == null) ({ BottomSheetDefaults.DragHandle() }) else null,
+    ) {
+        // Keep the frame inside the moving sheet, clear of the scrim and system bars.
+        if (windows == null) {
+            items()
+        } else {
+            Column(Modifier.fillMaxWidth().background(windows.face).bevel(windows).padding(3.dp)) {
+                TitleStrip(onBack = onDismiss) { Text(title) }
+                items()
             }
         }
     }

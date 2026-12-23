@@ -73,6 +73,7 @@ class ShiftRepository(
             old.plannedBreakMinutes != updated.plannedBreakMinutes || old.kind != updated.kind ||
             old.hourlyRateOverride != updated.hourlyRateOverride
         var result = updated.copy(
+            movedFromDate = if (updated.date != old.date) old.date else old.movedFromDate,
             userModified = old.userModified || (old.origin == ShiftOrigin.TEMPLATE && planChanged),
             updatedAt = clock.now(),
         )
