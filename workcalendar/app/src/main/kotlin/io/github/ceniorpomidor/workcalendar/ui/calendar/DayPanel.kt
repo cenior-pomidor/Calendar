@@ -178,7 +178,8 @@ private fun MainLine(
         absence != null -> {
             val p = AppTheme.status
             val (bg, fg) = when (absence.type) {
-                AbsenceType.VACATION, AbsenceType.UNPAID -> p.vacation to p.onVacation
+                AbsenceType.VACATION -> p.vacation to p.onVacation
+                AbsenceType.UNPAID -> if (LocalWindows.current?.dark == true) CalendarMark.UNPAID.windowsNight else p.vacation to p.onVacation
                 AbsenceType.SICK -> p.sick to p.onSick
                 AbsenceType.OTHER -> p.otherAbsence to p.onOtherAbsence
             }
@@ -196,7 +197,12 @@ private fun MainLine(
         }
         shift != null -> {
             val display = shift.displayState(now)
-            val (bg, fg) = display.colors(AppTheme.status)
+            val night = LocalWindows.current?.dark == true
+            val (bg, fg) = when {
+                night && display == ShiftDisplayState.MOVED -> CalendarMark.MOVED.windowsNight
+                night && display == ShiftDisplayState.UPCOMING && shift.kind == ShiftKind.EXTRA -> CalendarMark.EXTRA.windowsNight
+                else -> display.colors(AppTheme.status)
+            }
             val text = when (shift.status) {
                 ShiftStatus.CONFIRMED -> {
                     val pay = shift.pay ?: calc?.pay?.calculate(shift, shift.workedMinutes ?: 0)

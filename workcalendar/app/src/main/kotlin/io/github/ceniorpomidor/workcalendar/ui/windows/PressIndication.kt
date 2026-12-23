@@ -59,7 +59,7 @@ internal class PressNode(
         val side = Size(step, size.height)
         clipRect {
             translate(shift, shift) { this@draw.drawContent() }
-            drawRect(colors.blue, alpha = .20f * progress)
+            drawRect(if (colors.dark) colors.link else colors.blue, alpha = .20f * progress)
             drawRect(colors.shadow, size = top, alpha = progress)
             drawRect(colors.shadow, size = side, alpha = progress)
             drawRect(colors.light, Offset(0f, size.height - step), top, alpha = progress)

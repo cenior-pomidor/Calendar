@@ -17,8 +17,8 @@ android {
         applicationId = "io.github.ceniorpomidor.workcalendar.preview"
         minSdk = 26
         targetSdk = 36
-        versionCode = 16
-        versionName = "1.7.0-beta.4"
+        versionCode = 17
+        versionName = "1.7.0-beta.5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -114,6 +114,11 @@ dependencies {
     implementation(libs.compose.lifecycle.runtime)
     implementation(libs.compose.lifecycle.viewmodel)
     debugImplementation(libs.compose.ui.tooling)
+
+    testImplementation(platform(libs.test.junit5.bom))
+    testImplementation(libs.test.junit5.api)
+    testRuntimeOnly(libs.test.junit5.engine)
+    testRuntimeOnly(libs.test.junit.platform.launcher)
 
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)

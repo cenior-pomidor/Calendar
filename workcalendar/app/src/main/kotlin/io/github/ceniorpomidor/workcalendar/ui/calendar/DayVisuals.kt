@@ -39,6 +39,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kizitonwose.calendar.core.CalendarDay
@@ -52,6 +53,7 @@ import io.github.ceniorpomidor.workcalendar.domain.util.Formats
 import io.github.ceniorpomidor.workcalendar.ui.theme.AppIcons
 import io.github.ceniorpomidor.workcalendar.ui.theme.StatusPalette
 import io.github.ceniorpomidor.workcalendar.ui.windows.AlertDialog
+import io.github.ceniorpomidor.workcalendar.ui.windows.DarkWindowsStatus
 import io.github.ceniorpomidor.workcalendar.ui.windows.Icon
 import io.github.ceniorpomidor.workcalendar.ui.windows.TextButton
 import io.github.ceniorpomidor.workcalendar.ui.windows.WindowsFont
@@ -114,8 +116,30 @@ internal enum class CalendarMark(
 
     fun ink(style: CalendarStyle) = Color(if (style.dark) nightInk else dayInk)
 
-    fun fill(style: CalendarStyle) = lerp(style.paper, Color(paint), if (style.dark) 0.30f else 0.80f)
-        .copy(alpha = 1f)
+    // Distinct opaque paints keep neighbouring shifts recognisable even on a black display.
+    val windowsNight by lazy {
+        with(DarkWindowsStatus) {
+            when (this@CalendarMark) {
+                SHIFT -> planned to onPlanned
+                STARTED -> inProgress to onInProgress
+                AWAITING -> awaiting to onAwaiting
+                CONFIRMED -> confirmed to onConfirmed
+                EXTRA -> extra to onExtra
+                MISSED -> missed to onMissed
+                CANCELLED -> cancelled to onCancelled
+                MOVED -> Color(0xFF282E63) to Color(0xFFC7CEFF)
+                VACATION -> vacation to onVacation
+                UNPAID -> Color(0xFF492B20) to Color(0xFFFFC5A3)
+                SICK -> sick to onSick
+                ABSENCE -> otherAbsence to onOtherAbsence
+            }
+        }
+    }
+
+    fun fill(style: CalendarStyle) = if (style.darkWindows) windowsNight.first
+        else lerp(style.paper, Color(paint), if (style.dark) 0.30f else 0.80f).copy(alpha = 1f)
+
+    fun labelColor(style: CalendarStyle) = if (style.darkWindows) windowsNight.second else style.ink
 }
 
 internal fun DayInfo?.calendarMark(): CalendarMark? = when (this?.state) {
@@ -193,17 +217,23 @@ internal fun DayCell(
         val label = payments.singleOrNull()?.rule?.kind?.let(::payoutMark) ?: "₽"
         label to payments.all { it.payment != null }
     }
-    val hasStatus = mark != null || payout != null
+    val night = style.darkWindows
+    val hasStatus = mark != null || (payout != null && !night)
     val small = height < 38.dp
     val density = LocalDensity.current
     val symbolOnly = small || density.fontScale > 1.25f
     val numberHeight = if (small) 16.dp else if (style.windows != null) 20.dp else 23.dp
     val markerHeight = if (small) 11.dp else if (style.windows != null) 12.dp else 14.dp
-    val lettering = Modifier
     val w = style.windows
+    // Reserve both corners together so a single payment or note never shifts the date.
+    val dateInsets = if (night && (payout != null || hasNote)) Modifier.padding(horizontal = 14.dp) else Modifier
     val shape = if (w == null) RoundedCornerShape(8.dp) else RectangleShape
     val decoration = if (w != null) {
-        Modifier.background(mark?.fill(style) ?: w.well)
+        val fill = mark?.fill(style) ?: w.well
+        if (night) Modifier.drawBehind {
+            // A one-pixel seam separates consecutive days of the same colour.
+            drawRect(fill, size = size.copy(width = (size.width - 1f).coerceAtLeast(0f), height = (size.height - 1f).coerceAtLeast(0f)))
+        } else Modifier.background(fill)
     } else Modifier.padding(1.dp).clip(shape)
         .background(mark?.fill(style) ?: Color.Transparent).border(0.7.dp, style.rule, shape)
 
@@ -211,12 +241,16 @@ internal fun DayCell(
         Modifier
             .fillMaxWidth()
             .height(height)
-            .alpha(if (inMonth) 1f else 0.58f)
+            .alpha(when {
+                inMonth || (night && selected) -> 1f
+                night -> .74f
+                else -> .58f
+            })
             .then(decoration)
             .then(
                 when {
                     !selected -> Modifier
-                    w != null -> Modifier.border(1.dp, w.selection)
+                    w != null -> Modifier.border(if (night) 1.5.dp else 1.dp, w.selectionBorder)
                     else -> Modifier.border(1.5.dp, style.accent, shape)
                 },
             )
@@ -241,7 +275,7 @@ internal fun DayCell(
             ),
     ) {
         Column(
-            Modifier.fillMaxWidth().then(lettering).padding(top = if (small) 0.dp else 2.dp),
+            Modifier.fillMaxWidth().padding(top = if (small) 0.dp else 2.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             CalendarDate(
@@ -251,7 +285,7 @@ internal fun DayCell(
                 selected = selected,
                 holiday = holiday,
                 small = small,
-                modifier = Modifier.fillMaxWidth().height(numberHeight),
+                modifier = Modifier.fillMaxWidth().height(numberHeight).then(dateInsets),
             )
             if (hasStatus) {
                 Row(
@@ -262,16 +296,22 @@ internal fun DayCell(
                     if (mark != null) {
                         if (w != null) {
                             BasicText(
-                                mark.label, modifier = Modifier.weight(1f, fill = false),
-                                style = markerText.copy(fontFamily = WindowsFont, fontWeight = FontWeight.Normal, color = w.text),
-                                maxLines = 1, autoSize = TextAutoSize.StepBased(7.sp, 10.sp, .5.sp),
+                                if (night && hasExtra) "+${mark.label}" else mark.label,
+                                modifier = Modifier.weight(1f, fill = false),
+                                style = markerText.copy(
+                                    fontFamily = WindowsFont, fontWeight = FontWeight.Normal, color = mark.labelColor(style),
+                                    lineHeight = if (night) TextUnit.Unspecified else markerText.lineHeight,
+                                ),
+                                maxLines = 1,
+                                autoSize = if (night) TextAutoSize.StepBased(4.sp, 11.sp, .5.sp)
+                                    else TextAutoSize.StepBased(7.sp, 10.sp, .5.sp),
                             )
                         } else {
                             Text(mark.label, modifier = Modifier.weight(1f, fill = false), style = markerText,
                                 color = style.ink, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                     }
-                    if (payout != null) PayoutTag(payout.first, payout.second, style, symbolOnly)
+                    if (!night && payout != null) PayoutTag(payout.first, payout.second, style, symbolOnly)
                 }
             }
             if (info != null && !small) {
@@ -302,16 +342,21 @@ internal fun DayCell(
                 }
             }
         }
-        if (hasExtra) Icon(
+        if (night && payout != null) {
+            Box(Modifier.align(Alignment.TopStart).padding(start = 2.dp, top = 2.dp)) {
+                PayoutTag(payout.first, payout.second, style)
+            }
+        }
+        if (hasExtra && !night) Icon(
             AppIcons.Add,
             contentDescription = null,
-            modifier = Modifier.align(Alignment.TopStart).then(lettering).padding(start = 2.dp, top = 2.dp).size(10.dp),
+            modifier = Modifier.align(Alignment.TopStart).padding(start = 2.dp, top = 2.dp).size(10.dp),
             tint = CalendarMark.EXTRA.ink(style),
         )
         if (hasNote) Icon(
             AppIcons.EditNote,
             contentDescription = null,
-            modifier = Modifier.align(Alignment.TopEnd).then(lettering).padding(end = 2.dp, top = 2.dp).size(10.dp),
+            modifier = Modifier.align(Alignment.TopEnd).padding(end = 2.dp, top = 2.dp).size(if (night) 13.dp else 10.dp),
             tint = style.secondaryInk,
         )
     }
@@ -341,6 +386,21 @@ internal fun payoutInk(style: CalendarStyle) = if (style.dark) Color(0xFFE7C897)
 
 @Composable
 internal fun PayoutTag(label: String, received: Boolean, style: CalendarStyle, symbolOnly: Boolean = false) {
+    if (style.darkWindows) {
+        // Keep the actual А / З / ₽ glyph on compact screens. Outline = due, solid = paid.
+        val gold = DarkWindowsStatus.paydayAccent
+        Box(
+            Modifier.size(12.dp).background(if (received) gold else DarkWindowsStatus.payday).border(1.dp, gold),
+            contentAlignment = Alignment.Center,
+        ) {
+            BasicText(
+                label, style = markerText.copy(fontFamily = WindowsFont, fontWeight = FontWeight.Normal,
+                    lineHeight = TextUnit.Unspecified, color = if (received) style.paper else DarkWindowsStatus.onPayday),
+                maxLines = 1, autoSize = TextAutoSize.StepBased(5.sp, 11.sp, .5.sp),
+            )
+        }
+        return
+    }
     val badge = windowShape(tagShape)
     val ink = payoutInk(style)
     val fill = if (received) ink else style.paper
@@ -368,7 +428,7 @@ internal fun LegendDialog(style: CalendarStyle, onDismiss: () -> Unit) {
                 CalendarMark.entries.forEach { mark ->
                     LegendRow(mark.description) {
                         Box(Modifier.size(50.dp, 24.dp).background(mark.fill(style), windowShape(tagShape)), contentAlignment = Alignment.Center) {
-                            Text(mark.label, style = markerText.copy(fontFamily = style.markerFont), color = style.ink, maxLines = 1)
+                            Text(mark.label, style = markerText.copy(fontFamily = style.markerFont), color = mark.labelColor(style), maxLines = 1)
                         }
                     }
                 }

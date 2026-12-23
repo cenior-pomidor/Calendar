@@ -27,7 +27,7 @@ internal fun Icon(
     if (w == null) return androidx.compose.material3.Icon(imageVector, contentDescription, modifier, tint)
     val semantics = if (contentDescription == null) Modifier else Modifier.semantics { this.contentDescription = contentDescription }
     Canvas(modifier.then(semantics).size(22.dp)) {
-        sprite(imageVector.name, w.text)
+        sprite(imageVector.name, w.text, w.dark)
     }
 }
 
@@ -44,7 +44,7 @@ private val gold = Color(0xFFF9B526)
 private val yellow = Color(0xFFFFF17B)
 private val red = Color(0xFFE32F34)
 
-private fun DrawScope.sprite(name: String, ink: Color) {
+private fun DrawScope.sprite(name: String, ink: Color, dark: Boolean) {
     val u = size.minDimension / 16f
     fun rect(x: Int, y: Int, width: Int, height: Int, color: Color) {
         val left = round(x * u)
@@ -178,6 +178,15 @@ private fun DrawScope.sprite(name: String, ink: Color) {
             rect(7, 9, 2, 4, white)
         }
         "Edit", "EditNote", "EditCalendar", "Note" -> {
+            if (dark && (name == "EditNote" || name == "Note")) {
+                // A folded sticky note, readable at 13 dp alongside the gold payment badge.
+                rect(1, 1, 14, 10, DarkWindows.note)
+                rect(1, 11, 10, 4, DarkWindows.note)
+                rect(3, 4, 10, 2, black)
+                rect(3, 8, 6, 2, black)
+                repeat(4) { rect(10, 10 + it, 5 - it, 1, white) }
+                return
+            }
             if (name != "Edit") { panel(1, 2, 12, 14, yellow); repeat(3) { rect(3, 5 + it * 2, 6, 1, gray) } }
             repeat(10) { rect(2 + it, 11 - it, 4, 4, black); rect(2 + it, 11 - it, 3, 2, gold); rect(2 + it, 11 - it, 1, 1, yellow) }
             rect(11, 1, 4, 3, red); rect(1, 14, 2, 2, black)

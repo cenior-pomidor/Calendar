@@ -25,6 +25,7 @@ import io.github.ceniorpomidor.workcalendar.domain.color.ThemeColors
 import io.github.ceniorpomidor.workcalendar.domain.model.AppearanceSettings
 import io.github.ceniorpomidor.workcalendar.domain.model.ThemeMode
 import io.github.ceniorpomidor.workcalendar.ui.windows.DarkWindows
+import io.github.ceniorpomidor.workcalendar.ui.windows.DarkWindowsStatus
 import io.github.ceniorpomidor.workcalendar.ui.windows.LightWindows
 import io.github.ceniorpomidor.workcalendar.ui.windows.LocalWindows
 import io.github.ceniorpomidor.workcalendar.ui.windows.WindowsShapes
@@ -225,7 +226,11 @@ fun WorkCalendarTheme(
         }
     }
     CompositionLocalProvider(
-        LocalStatusPalette provides if (dark) DarkStatus else LightStatus,
+        LocalStatusPalette provides when {
+            windows?.dark == true -> DarkWindowsStatus
+            dark -> DarkStatus
+            else -> LightStatus
+        },
         LocalWindows provides windows,
     ) {
         // Keep the content at a single composition site so switching skins preserves the back stack.

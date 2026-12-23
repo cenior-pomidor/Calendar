@@ -28,6 +28,7 @@ import io.github.ceniorpomidor.workcalendar.domain.model.CalendarFont
 import io.github.ceniorpomidor.workcalendar.domain.model.CalendarSettings
 import io.github.ceniorpomidor.workcalendar.domain.util.Formats
 import io.github.ceniorpomidor.workcalendar.ui.theme.calendarFontFamily
+import io.github.ceniorpomidor.workcalendar.ui.windows.DarkWindowsStatus
 import io.github.ceniorpomidor.workcalendar.ui.windows.LocalWindows
 import io.github.ceniorpomidor.workcalendar.ui.windows.WindowsFont
 import io.github.ceniorpomidor.workcalendar.ui.windows.WindowsPalette
@@ -49,11 +50,16 @@ internal data class CalendarStyle(
     val titleStyle: TextStyle,
     val windows: WindowsPalette? = null,
 ) {
+    val darkWindows get() = windows?.dark == true
     val markerFont get() = if (windows == null) null else WindowsFont
     val dark get() = paper.luminance() < 0.4f
     val rule get() = ink.copy(alpha = 0.13f)
-    val secondaryInk get() = lerp(ink, paper, 0.18f)
-    val holiday get() = if (dark) Color(0xFFFFC8BC) else Color(0xFF853C36)
+    val secondaryInk get() = if (darkWindows) Color(0xFFE2ECFA) else lerp(ink, paper, 0.18f)
+    val holiday get() = when {
+        darkWindows -> DarkWindowsStatus.holiday
+        dark -> Color(0xFFFFC8BC)
+        else -> Color(0xFF853C36)
+    }
     val onAccent get() = if (dark) Color(0xFF15191D) else Color.White
     val weekdayStyle get() = titleStyle.copy(fontSize = if (windows != null) 13.sp else if (!custom) 11.sp else 14.sp)
 
@@ -119,8 +125,8 @@ internal fun CalendarDate(
         val w = style.windows
         val badge = if (w != null) {
             when {
-                selected -> Modifier.background(w.selection).padding(horizontal = 5.dp)
-                today -> Modifier.border(1.dp, w.link).padding(horizontal = 4.dp)
+                selected -> Modifier.background(w.selection).padding(horizontal = if (w.dark) 1.dp else 5.dp)
+                today -> Modifier.border(1.dp, w.link).padding(horizontal = if (w.dark) 1.dp else 4.dp)
                 else -> Modifier
             }
         } else if (today) Modifier.background(style.accent, CircleShape).padding(horizontal = 4.dp) else Modifier

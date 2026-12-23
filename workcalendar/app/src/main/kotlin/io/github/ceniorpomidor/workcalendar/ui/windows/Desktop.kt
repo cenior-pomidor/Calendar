@@ -104,19 +104,20 @@ internal fun Modifier.desktop(w: WindowsPalette) = drawWithCache {
         lineTo(0f, size.height)
         close()
     }
+    val reflection = if (w.dark) w.light else Color.White
     val sheen = Brush.linearGradient(
-        0f to Color.White.copy(alpha = .42f),
+        0f to reflection.copy(alpha = .42f),
             .07f to w.glass.copy(alpha = .82f),
             .65f to w.glass.copy(alpha = .76f),
-            1f to Color.White.copy(alpha = .05f),
+            1f to reflection.copy(alpha = .05f),
             start = Offset(0f, size.height * .36f),
             end = Offset(size.width * .4f, size.height * .76f),
     )
     onDrawBehind {
         drawRect(ground)
-        drawPath(grid, Color.White.copy(alpha = .23f), style = androidx.compose.ui.graphics.drawscope.Stroke(.55.dp.toPx()))
+        drawPath(grid, reflection.copy(alpha = .23f), style = androidx.compose.ui.graphics.drawscope.Stroke(.55.dp.toPx()))
         drawPath(sheet, sheen)
-        drawLine(Color.White.copy(alpha = .28f), Offset(0f, size.height * .36f), Offset(size.width * .74f, 0f), 1.dp.toPx())
+        drawLine(reflection.copy(alpha = .28f), Offset(0f, size.height * .36f), Offset(size.width * .74f, 0f), 1.dp.toPx())
     }
 }
 
