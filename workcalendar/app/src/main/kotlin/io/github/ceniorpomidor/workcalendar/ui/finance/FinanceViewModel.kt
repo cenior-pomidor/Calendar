@@ -9,10 +9,13 @@ import io.github.ceniorpomidor.workcalendar.domain.model.AppSettings
 import io.github.ceniorpomidor.workcalendar.domain.model.ManualAccrual
 import io.github.ceniorpomidor.workcalendar.domain.model.Money
 import io.github.ceniorpomidor.workcalendar.domain.model.Payment
+import io.github.ceniorpomidor.workcalendar.domain.model.PayoutAmountMode
 import io.github.ceniorpomidor.workcalendar.domain.model.PayoutRule
 import io.github.ceniorpomidor.workcalendar.domain.model.Shift
+import io.github.ceniorpomidor.workcalendar.domain.model.sumOfMoney
 import io.github.ceniorpomidor.workcalendar.domain.notify.AbsencePayment
 import io.github.ceniorpomidor.workcalendar.domain.pay.PayoutInstance
+import io.github.ceniorpomidor.workcalendar.domain.pay.PayrollBalance
 import io.github.ceniorpomidor.workcalendar.domain.pay.PeriodSummary
 import io.github.ceniorpomidor.workcalendar.domain.time.DateRange
 import kotlinx.coroutines.Dispatchers
@@ -39,8 +42,13 @@ data class AbsencePaymentRow(val item: AbsencePayment, val received: Payment?)
 
 /** Expected payouts for a coming month, by the shifts already in the calendar. */
 data class ForecastMonth(val month: YearMonth, val summary: PeriodSummary, val payouts: List<PayoutInstance>) {
-    /** Sum of the payouts for the month; null when one of them cannot be calculated. */
-    val total: Money? get() = if (payouts.any { it.effectiveNet == null }) null else payouts.fold(Money.ZERO) { a, p -> a + (p.effectiveNet ?: Money.ZERO) }
+    val total: Money?
+        get() = when {
+            payouts.any { it.rule.amountMode == PayoutAmountMode.MONTH_REMAINDER } ->
+                summary.payrollForecast?.coerceAtLeast(Money.ZERO)
+            payouts.any { it.effectiveNet == null } -> null
+            else -> payouts.sumOfMoney { it.effectiveNet ?: Money.ZERO }
+        }
 }
 
 data class FinanceUiState(
@@ -57,21 +65,8 @@ data class FinanceUiState(
     val hasRates: Boolean = true,
     val today: LocalDate = LocalDate.now(),
     val loading: Boolean = true,
-) {
-    /** Sum of expected payouts of the month; null when one of them cannot be calculated. */
-    val expectedTotal: Money?
-        get() = if (payouts.any { it.effectiveNet == null }) null else payouts.fold(Money.ZERO) { a, p -> a + (p.effectiveNet ?: Money.ZERO) }
-
-    val receivedTotal: Money get() = payouts.mapNotNull { it.payment?.amount }.fold(Money.ZERO) { a, b -> a + b }
-
-    /** Expected but not yet received. */
-    val remaining: Money?
-        get() = if (payouts.any { !it.isReceived && it.expectedNet == null }) {
-            null
-        } else {
-            payouts.filter { !it.isReceived }.fold(Money.ZERO) { a, p -> a + (p.expectedNet ?: Money.ZERO) }
-        }
-}
+    val balance: PayrollBalance? = null,
+)
 
 private data class Loaded(
     val shifts: List<Shift>,
@@ -172,6 +167,7 @@ class FinanceViewModel(private val c: AppContainer) : ViewModel() {
             summary = summary,
             previous = previous,
             payouts = payouts,
+            balance = if (p.mode == PeriodMode.MONTH) PayrollBalance(summary, d.payments) else null,
             upcoming = upcoming,
             absencePayments = absencePayments,
             accruals = d.accruals.filter { it.date in p.range }.sortedBy { it.date },

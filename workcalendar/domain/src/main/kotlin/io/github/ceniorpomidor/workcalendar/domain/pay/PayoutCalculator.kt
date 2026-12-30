@@ -113,12 +113,14 @@ class PayoutCalculator(
         val monthRange = DateRange.month(periodMonth)
         val monthSummary = summaries.summarize(monthRange, shifts, emptyList(), accruals, now)
         val monthBase = base(monthSummary)
+        val balance = PayrollBalance(monthSummary, payments)
         val results = LinkedHashMap<Long, PayoutInstance>()
         for (rule in ordered) {
             val period = period(rule, periodMonth)
             val key = PayoutInstance.keyOf(rule.id, periodMonth)
-            val payment = payments.firstOrNull { it.payoutKey == key }
-            val othersNet = results.values.mapNotNull { it.effectiveNet }.fold(Money.ZERO) { a, b -> a + b }
+            val payment = balance.receipts.firstOrNull { it.payoutKey == key }
+            // Compare a rule with the amount received for it, never deduct its own payment twice.
+            val paidElsewhere = balance.received - (payment?.amount ?: Money.ZERO)
             val amount = when (rule.amountMode) {
                 PayoutAmountMode.FIXED -> PayoutAmount.Calculated(
                     gross = rule.fixedAmount,
@@ -134,9 +136,11 @@ class PayoutCalculator(
                 }
                 PayoutAmountMode.FORMULA -> {
                     val summary = summaries.summarize(period, shifts, emptyList(), accruals, now)
-                    formulaAmount(rule, summary, monthBase, othersNet)
+                    formulaAmount(rule, summary, monthBase, paidElsewhere)
                 }
-                PayoutAmountMode.MONTH_REMAINDER -> remainderAmount(rule, monthSummary, monthBase, results.values.toList())
+                PayoutAmountMode.MONTH_REMAINDER -> remainderAmount(
+                    monthSummary, monthBase, results.values, balance.receipts.isNotEmpty(), paidElsewhere,
+                )
             }
             results[rule.id] = PayoutInstance(
                 rule = rule,
@@ -187,17 +191,16 @@ class PayoutCalculator(
     )
 
     private fun base(summary: PeriodSummary): Base {
-        val manual = summary.bonuses - summary.deductions
         val pending = summary.unconfirmedShifts + summary.upcomingShifts
         val isEstimate = pending > 0
-        val amount = if (isEstimate) summary.forecastEarnings?.plus(manual) else summary.confirmedEarnings + manual
+        val amount = summary.payrollForecast
         val minutes = summary.workedMinutes + summary.pendingMinutes
         return Base(
             amount = amount,
             isEstimate = isEstimate,
             unconfirmed = summary.unconfirmedShifts,
             upcoming = summary.upcomingShifts,
-            missingRate = summary.shiftsWithoutRate,
+            missingRate = if (amount == null) summary.shiftsWithoutRate else 0,
             minutes = minutes,
             shifts = summary.workedShifts + pending,
         )
@@ -249,20 +252,29 @@ class PayoutCalculator(
         return PayoutAmount.Calculated(gross, gross, base.isEstimate, base.unconfirmed, base.upcoming, lines)
     }
 
-    private fun remainderAmount(rule: PayoutRule, monthSummary: PeriodSummary, monthBase: Base, others: List<PayoutInstance>): PayoutAmount {
+    private fun remainderAmount(
+        monthSummary: PeriodSummary,
+        monthBase: Base,
+        others: Collection<PayoutInstance>,
+        hasReceipts: Boolean,
+        paidElsewhere: Money,
+    ): PayoutAmount {
         missingRate(monthBase)?.let { return it }
         val monthGross = monthBase.amount ?: Money.ZERO
         val lines = ArrayList<String>()
         lines += "Заработок за ${Formats.monthTitle(YearMonth.from(monthSummary.range.start)).lowercase()}: ${Formats.money(monthGross)}"
-        var paid = Money.ZERO
+        // Before the first receipt, split the forecast by the configured rules. Once the
+        // user records money, a planned advance is no longer evidence of a payment.
+        var paid = paidElsewhere
+        if (hasReceipts) {
+            lines += "− Получено по другим выплатам за месяц: ${Formats.money(paid)}"
+        }
         for (other in others) {
-            val value = other.effectiveNet
-            if (value == null) {
-                return PayoutAmount.Insufficient("Не удалось рассчитать «${other.rule.name}», поэтому остаток неизвестен")
-            }
+            if (hasReceipts && (other.isReceived || other.rule.amountMode != PayoutAmountMode.MONTH_REMAINDER)) continue
+            val value = other.expectedNet
+                ?: return PayoutAmount.Insufficient("Не удалось рассчитать «${other.rule.name}», поэтому остаток неизвестен")
             paid += value
-            val label = if (other.isReceived) "получено" else "ожидается"
-            lines += "− ${other.rule.name} ($label): ${Formats.money(value)}"
+            lines += "− ${other.rule.name} (прогноз): ${Formats.money(value)}"
         }
         var net = monthGross - paid
         if (net.isNegative) {

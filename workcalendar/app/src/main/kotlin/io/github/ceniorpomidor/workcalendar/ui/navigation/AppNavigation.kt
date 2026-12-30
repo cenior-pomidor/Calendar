@@ -88,6 +88,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
+import java.time.YearMonth
 
 /** Bottom bar items chosen in the settings. */
 private fun barItems(settings: AppSettings?): List<NavItem> = NavItem.normalize(settings?.appearance?.navItems ?: NavItem.DEFAULT)
@@ -343,7 +344,7 @@ private fun createAppGraph(
                     onStats = { nav.navigate("finance/stats") },
                     onPayout = { key -> nav.navigate("payment/new?key=$key") },
                     onPayment = { id -> nav.navigate("payment/$id") },
-                    onNewPayment = { nav.navigate("payment/new?key=") },
+                    onNewPayment = { month -> nav.navigate("payment/new?month=${month ?: ""}") },
                     onAccrual = { id -> nav.navigate("accrual/$id") },
                     onNewAccrual = { nav.navigate("accrual/0") },
                     onOpenAbsence = { nav.navigate("absence/$it") },
@@ -369,8 +370,12 @@ private fun createAppGraph(
             FinanceLockGate(container, settingsState.value ?: AppSettings()) { StatsScreen(container, onBack = backFor(nav, settingsState, "finance/stats")) }
         }
         composable(
-            "payment/new?key={key}",
+            "payment/new?key={key}&month={month}",
             arguments = listOf(
+                navArgument("month") {
+                    type = NavType.StringType
+                    defaultValue = ""
+                },
                 navArgument("key") {
                     type = NavType.StringType
                     defaultValue = ""
@@ -378,7 +383,15 @@ private fun createAppGraph(
             ),
         ) { entry ->
             FinanceLockGate(container, settingsState.value ?: AppSettings()) {
-                PaymentEditScreen(container, paymentId = null, payoutKey = entry.arguments?.getString("key").orEmpty(), onDone = { nav.popBackStack() })
+                PaymentEditScreen(
+                    container,
+                    paymentId = null,
+                    payoutKey = entry.arguments?.getString("key").orEmpty(),
+                    initialMonth = entry.arguments?.getString("month")?.takeIf { it.isNotBlank() }?.let {
+                        runCatching { YearMonth.parse(it) }.getOrNull()
+                    },
+                    onDone = { nav.popBackStack() },
+                )
             }
         }
         composable("payment/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->

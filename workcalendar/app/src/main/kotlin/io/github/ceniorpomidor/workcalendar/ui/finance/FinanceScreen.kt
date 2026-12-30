@@ -31,11 +31,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.ceniorpomidor.workcalendar.AppContainer
+import io.github.ceniorpomidor.workcalendar.domain.export.CsvExport
 import io.github.ceniorpomidor.workcalendar.domain.model.Money
 import io.github.ceniorpomidor.workcalendar.domain.notify.AbsencePayment
 import io.github.ceniorpomidor.workcalendar.domain.pay.PayoutAmount
+import io.github.ceniorpomidor.workcalendar.domain.pay.PayoutCalculator
 import io.github.ceniorpomidor.workcalendar.domain.pay.PayoutInstance
 import io.github.ceniorpomidor.workcalendar.domain.pay.PeriodSummary
+import io.github.ceniorpomidor.workcalendar.domain.pay.payrollMonth
 import io.github.ceniorpomidor.workcalendar.domain.time.DateRange
 import io.github.ceniorpomidor.workcalendar.domain.util.Formats
 import io.github.ceniorpomidor.workcalendar.ui.components.Banner
@@ -69,7 +72,7 @@ fun FinanceScreen(
     onStats: () -> Unit,
     onPayout: (String) -> Unit,
     onPayment: (Long) -> Unit,
-    onNewPayment: () -> Unit,
+    onNewPayment: (java.time.YearMonth?) -> Unit,
     onAccrual: (Long) -> Unit,
     onNewAccrual: () -> Unit,
     onOpenAbsence: (Long) -> Unit,
@@ -161,7 +164,7 @@ fun FinanceScreen(
             AccrualsCard(summary)
             HoursCard(summary)
             if (period.mode == PeriodMode.MONTH) {
-                PayoutsCard(state, onEdit = { editing = it }, onRules = onPayoutRules)
+                PayoutsCard(state, onEdit = { editing = it }, onPayment = onPayment, onRules = onPayoutRules)
                 if (state.forecast.isNotEmpty()) ForecastCard(state.forecast, onMonth = { vm.setMonth(it) })
             }
             if (state.upcoming.isNotEmpty() && period.mode != PeriodMode.MONTH) {
@@ -222,7 +225,9 @@ fun FinanceScreen(
             SectionCard(
                 title = "Полученные деньги",
                 icon = AppIcons.Savings,
-                action = { TextButton(onClick = onNewPayment) { Text("Добавить") } },
+                action = {
+                    TextButton(onClick = { onNewPayment(period.month.takeIf { period.mode == PeriodMode.MONTH }) }) { Text("Добавить") }
+                },
             ) {
                 if (state.payments.isEmpty()) {
                     Text("За период выплат не отмечено", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -230,8 +235,14 @@ fun FinanceScreen(
                 state.payments.forEach { p ->
                     Row(Modifier.fillMaxWidth().clickable { onPayment(p.id) }.padding(vertical = 4.dp)) {
                         Column(Modifier.weight(1f)) {
-                            Text(io.github.ceniorpomidor.workcalendar.domain.export.CsvExport.paymentTypeName(p.type), style = MaterialTheme.typography.bodyLarge)
-                            Text(Formats.date(p.date) + if (p.note.isNotBlank()) " · ${p.note}" else "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(CsvExport.paymentTypeName(p.type), style = MaterialTheme.typography.bodyLarge)
+                            val periodLabel = p.payrollMonth?.takeIf { it != java.time.YearMonth.from(p.date) }
+                                ?.let { " · за ${Formats.monthTitle(it).lowercase()}" }.orEmpty()
+                            Text(
+                                Formats.date(p.date) + periodLabel + if (p.note.isNotBlank()) " · ${p.note}" else "",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                         Text(money(p.amount), style = MaterialTheme.typography.bodyLarge)
                     }
@@ -350,28 +361,61 @@ private fun HoursCard(s: PeriodSummary) {
 }
 
 @Composable
-private fun PayoutsCard(state: FinanceUiState, onEdit: (PayoutInstance) -> Unit, onRules: () -> Unit) {
+private fun PayoutsCard(state: FinanceUiState, onEdit: (PayoutInstance) -> Unit, onPayment: (Long) -> Unit, onRules: () -> Unit) {
+    val balance = state.balance ?: return
+    val summary = state.summary ?: return
+    val linked = state.payouts.map { it.key }.toSet()
+    val separate = balance.receipts.filter { it.payoutKey !in linked }
     SectionCard(title = "Аванс и зарплата за месяц", icon = AppIcons.Wallet, action = { TextButton(onClick = onRules) { Text("Правила") } }) {
         if (state.payouts.isEmpty()) {
             Text("Правила выплат не настроены", style = MaterialTheme.typography.bodyMedium)
-            return@SectionCard
+        } else {
+            Text(
+                "Нажмите на выплату, чтобы внести или исправить полученную сумму.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            state.payouts.forEach { payout ->
+                val type = PayoutCalculator.paymentTypeFor(payout.rule.kind)
+                PayoutAmountsRow(payout, state.today, hasSeparateReceipt = separate.any { it.type == type }) {
+                    onEdit(payout)
+                }
+            }
+        }
+        if (separate.isNotEmpty()) {
+            ThinDivider()
+            Text("Внесено отдельно · уже учтено", style = MaterialTheme.typography.labelLarge)
+            separate.forEach { payment ->
+                ValueRow(
+                    "${CsvExport.paymentTypeName(payment.type)} · ${Formats.shortDate(payment.date)}",
+                    money(payment.amount),
+                    modifier = Modifier.clickable { onPayment(payment.id) }.padding(vertical = 6.dp),
+                    valueColor = AppTheme.status.positive,
+                )
+            }
+        }
+        ThinDivider()
+        ValueRow("Начислено за работу", balance.earned?.let { money(it) } ?: "нет ставки")
+        ValueRow("Пришло", money(balance.received), valueColor = AppTheme.status.positive)
+        ValueRow("Ещё должны выплатить", balance.remaining?.let { money(it) } ?: "нет ставки", emphasize = true)
+        balance.excess?.takeIf { it.isPositive }?.let {
+            ValueRow("Получено сверх начисленного", money(it))
         }
         Text(
-            "Нажмите на выплату, чтобы внести или исправить сумму, которая пришла.",
+            "По подтверждённым часам с учётом премий и удержаний. Отпускные и больничные считаются отдельно.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        state.payouts.forEach { PayoutAmountsRow(it, state.today, onClick = { onEdit(it) }) }
-        ThinDivider()
-        ValueRow("Ожидается за месяц", state.expectedTotal?.let { money(it) } ?: "недостаточно данных")
-        ValueRow("Пришло", money(state.receivedTotal), valueColor = AppTheme.status.positive)
-        ValueRow("Ещё должны выплатить", state.remaining?.let { money(it) } ?: "недостаточно данных", emphasize = true)
+        if (summary.upcomingShifts + summary.unconfirmedShifts > 0) {
+            ThinDivider()
+            ValueRow("Остаток с учётом плановых часов", balance.forecastRemaining?.let { "≈ ${money(it)}" } ?: "нет ставки")
+        }
     }
 }
 
 /** A payout with the calculated amount and the amount that came, side by side. */
 @Composable
-private fun PayoutAmountsRow(payout: PayoutInstance, today: java.time.LocalDate, onClick: () -> Unit) {
+private fun PayoutAmountsRow(payout: PayoutInstance, today: java.time.LocalDate, hasSeparateReceipt: Boolean, onClick: () -> Unit) {
     val status = AppTheme.status
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -406,6 +450,7 @@ private fun PayoutAmountsRow(payout: PayoutInstance, today: java.time.LocalDate,
                         fontWeight = FontWeight.SemiBold,
                         color = status.positive,
                     )
+                    hasSeparateReceipt -> Text("Есть запись ниже", style = MaterialTheme.typography.bodyMedium, color = status.positive)
                     payout.payDate.isAfter(today) -> Tag("ожидается", status.planned, status.onPlanned)
                     else -> Tag("внесите сумму", status.awaiting, status.onAwaiting)
                 }

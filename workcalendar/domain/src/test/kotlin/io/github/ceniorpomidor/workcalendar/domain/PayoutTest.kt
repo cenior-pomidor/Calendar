@@ -101,4 +101,42 @@ class PayoutTest {
         assertEquals(listOf("payout:2:2026-09", "payout:1:2026-10", "payout:2:2026-10", "payout:1:2026-11"), list.map { it.key })
         assertEquals(2L to october, PayoutInstance.parseKey("payout:2:2026-10"))
     }
+
+    @Test
+    fun `manual advance and extra receipts replace estimates without counting the advance twice`() {
+        val receipts = listOf(
+            Payment(type = PaymentType.ADVANCE, amount = Money.ofRubles(15_000), date = date("2026-10-23")),
+            Payment(type = PaymentType.OTHER, amount = Money.ofRubles(3_000), date = date("2026-10-27")),
+        )
+        val payouts = calculator().forMonth(october, listOf(advance, salary), octoberShifts(), emptyList(), receipts, dateTime("2026-11-01T00:00"))
+        assertEquals(Money.ofRubles(34_800), payouts.single { it.rule == salary }.net())
+    }
+
+    @Test
+    fun `a paid advance and separate payments count once even after a rule is disabled`() {
+        val receipts = listOf(
+            Payment(type = PaymentType.ADVANCE, amount = Money.ofRubles(15_000), date = date("2026-10-23"), payoutKey = "payout:1:2026-10"),
+            Payment(type = PaymentType.OTHER, amount = Money.ofRubles(2_000), date = date("2026-10-27")),
+            Payment(type = PaymentType.SALARY, amount = Money.ofRubles(30_000), date = date("2026-11-10"), payoutKey = "payout:2:2026-10"),
+            Payment(type = PaymentType.SALARY, amount = Money.ofRubles(60_000), date = date("2026-10-10"), payoutKey = "payout:2:2026-09"),
+        )
+        for (enabled in listOf(true, false)) {
+            val rules = listOf(advance.copy(enabled = enabled), salary)
+            val payouts = calculator().forMonth(october, rules, octoberShifts(), emptyList(), receipts, dateTime("2026-11-11T00:00"))
+            val result = payouts.single { it.rule == salary }
+            assertEquals(Money.ofRubles(35_800), result.net())
+            assertEquals(Money.ofRubles(30_000), result.payment?.amount)
+        }
+    }
+
+    @Test
+    fun `custom paid variable uses actual receipts only and ignores the rule itself`() {
+        val formula = salary.copy(amountMode = PayoutAmountMode.FORMULA, formula = "МЕСЯЦ - ВЫПЛАЧЕНО")
+        val receipts = listOf(
+            Payment(type = PaymentType.OTHER, amount = Money.ofRubles(7_500), date = date("2026-10-27")),
+            Payment(type = PaymentType.SALARY, amount = Money.ofRubles(12_000), date = date("2026-11-10"), payoutKey = "payout:2:2026-10"),
+        )
+        val payouts = calculator().forMonth(october, listOf(advance, formula), octoberShifts(), emptyList(), receipts, dateTime("2026-11-11T00:00"))
+        assertEquals(Money.ofRubles(45_300), payouts.single { it.rule == formula }.net())
+    }
 }

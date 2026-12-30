@@ -55,9 +55,14 @@ data class PeriodSummary(
     val deductions: Money,
     /** Planned shifts without a known hourly rate. */
     val shiftsWithoutRate: Int,
+    /** A missing estimate for a future shift must not hide an already confirmed balance. */
+    val confirmedWithoutRate: Boolean = false,
 ) {
     /** Accrued for work, absences and manual accruals minus manual deductions. */
     val grossAccrued: Money get() = confirmedEarnings + vacationPay + sickPay + otherAbsencePay + bonuses - deductions
+
+    /** Forecast for work alone, including manual adjustments, before subtracting receipts. */
+    val payrollForecast: Money? get() = forecastEarnings?.let { it + bonuses - deductions }
 
     val averagePerShift: Money? get() = if (workedShifts > 0) confirmedEarnings.scale(1, workedShifts.toLong()) else null
 
@@ -93,6 +98,7 @@ class SummaryCalculator(private val pay: PayCalculator) {
         var planned: Money? = Money.ZERO
         var forecast: Money? = Money.ZERO
         var withoutRate = 0
+        var confirmedWithoutRate = false
         val workDates = HashSet<LocalDate>()
 
         for (shift in inRange) {
@@ -128,6 +134,7 @@ class SummaryCalculator(private val pay: PayCalculator) {
                         forecast = forecast?.plus(snapshot.total)
                     } else {
                         extraMinutes += if (shift.kind == ShiftKind.EXTRA) minutes else (minutes - plannedPaid).coerceAtLeast(0)
+                        confirmedWithoutRate = true
                         forecast = null
                     }
                 }
@@ -206,6 +213,7 @@ class SummaryCalculator(private val pay: PayCalculator) {
             bonuses = bonuses,
             deductions = deductions,
             shiftsWithoutRate = withoutRate,
+            confirmedWithoutRate = confirmedWithoutRate,
         )
     }
 
